@@ -5,6 +5,7 @@
 #include <gtest_mpi/gtest_mpi.hpp>
 #include <mpi.h>
 
+#include <algorithm>
 #include <cmath>
 #include <limits>
 
