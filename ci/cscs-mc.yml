@@ -59,7 +59,7 @@ build consumer eiger:
     USE_MPI: 'YES'
     MPICH_MAX_THREAD_SAFETY: multiple
     SLURM_HINT: nomultithread
-    SLURM_CPU_BIND: verbose,cores
+    SLURM_CPU_BIND: verbose  # --hint is ignored together with any other --cpu-bind
     SLURM_CPUS_PER_TASK: 4
     SRUN_CPUS_PER_TASK: 4
     OMP_NUM_THREADS: 4
