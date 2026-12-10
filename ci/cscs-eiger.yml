@@ -1,0 +1,104 @@
+include:
+  - remote: 'https://gitlab.com/cscs-ci/recipes/-/raw/master/templates/v2/.ci-ext.yml'
+
+stages:
+  - baseimage
+  - build
+  - test
+
+build base uenv zen2:
+  extends: .uenv-builder-eiger-zen2
+  stage: baseimage
+  timeout: 24h
+  variables:
+    UENV_NAME: cosma-zen2
+    UENV_RECIPE: ci/uenv-recipe-zen2/
+    UENV_VERSION: v1
+    SLURM_TIMELIMIT: 150
+
+build cosma eiger:
+  extends: .uenv-runner-eiger-zen2
+  stage: build
+  needs: ["build base uenv zen2"]
+  image: cosma-zen2/v1:$CI_PIPELINE_ID
+  artifacts:
+    paths:
+      - builddir.tar
+  variables:
+    SPEC: cosma@master +scalapack +tests +apps ^[virtuals=blas,lapack,scalapack] intel-oneapi-mkl +cluster threads=openmp mpi_family=mpich
+    SLURM_TIMELIMIT: '60:00'
+  script:
+    - |
+      git clone --filter=tree:0 $(jq -r .spack.repo /user-environment/meta/configure.json) /dev/shm/spack-clone
+      git -C /dev/shm/spack-clone checkout $(jq -r .spack.commit /user-environment/meta/configure.json)
+      source /dev/shm/spack-clone/share/spack/setup-env.sh
+      bwrap --dev-bind / / --tmpfs ~ -- ./ci/build-cpu.sh
+
+.run_tests_eiger:
+  extends: [.uenv-runner-eiger-zen2]
+  image: cosma-zen2/v1:$CI_PIPELINE_ID
+  stage: test
+  needs: ["build cosma eiger"]
+  variables:
+    GIT_STRATEGY: none
+    USE_MPI: 'YES'
+    MPICH_MAX_THREAD_SAFETY: multiple
+    SLURM_HINT: nomultithread
+    SLURM_CPU_BIND: verbose,cores
+    SLURM_CPUS_PER_TASK: 4
+    SRUN_CPUS_PER_TASK: 4
+    OMP_NUM_THREADS: 4
+    SLURM_TIMELIMIT: '30:00'
+  script:
+    - |
+      # one rank per node unpacks the build artifact into node-local /dev/shm
+      if [ "$SLURM_LOCALID" -eq 0 ]; then
+        tar xf ./builddir.tar -C /
+        touch /dev/shm/unpack_done_$CI_JOB_ID
+      fi
+      while [ ! -f /dev/shm/unpack_done_$CI_JOB_ID ]; do
+        sleep 0.2
+      done
+      exec $(cat /dev/shm/spack-stage/cosma-prefix)/bin/$TEST_BINARY
+
+mapper:
+  extends: .run_tests_eiger
+  variables:
+    SLURM_JOB_NUM_NODES: 1
+    SLURM_NTASKS: 1
+    TEST_BINARY: test.mapper
+
+pdgemm:
+  extends: .run_tests_eiger
+  variables:
+    SLURM_JOB_NUM_NODES: 2
+    SLURM_NTASKS: 16
+    TEST_BINARY: test.pdgemm
+
+multiply:
+  extends: .run_tests_eiger
+  variables:
+    SLURM_JOB_NUM_NODES: 2
+    SLURM_NTASKS: 16
+    TEST_BINARY: test.multiply
+
+scalar_matmul:
+  extends: .run_tests_eiger
+  variables:
+    SLURM_JOB_NUM_NODES: 1
+    SLURM_NTASKS: 8
+    TEST_BINARY: test.scalar_matmul
+
+multiply_using_layout:
+  extends: .run_tests_eiger
+  variables:
+    SLURM_JOB_NUM_NODES: 1
+    SLURM_NTASKS: 4
+    TEST_BINARY: test.multiply_using_layout
+
+finalize_hook:
+  extends: .run_tests_eiger
+  variables:
+    SLURM_JOB_NUM_NODES: 1
+    SLURM_NTASKS: 4
+    TEST_BINARY: test.finalize_hook
