@@ -1,7 +1,8 @@
 #!/bin/bash
 # Builds ci/consumer, a downstream CMake project, against the cosma installed
 # by the build job (unpacked to /dev/shm/spack-stage), as a user would: with
-# the compiler and cmake of the uenv view and find_package(cosma).
+# the cray-mpich wrappers mpic++ and mpif90, cmake of the uenv view, and
+# find_package(cosma).
 
 set -xeo pipefail
 
@@ -16,7 +17,7 @@ unset LIBRARY_PATH
 
 cmake -S ./ci/consumer -B /dev/shm/spack-stage/consumer \
   -DCMAKE_CXX_COMPILER=mpic++ \
-  -DCMAKE_Fortran_COMPILER=gfortran \
+  -DCMAKE_Fortran_COMPILER=mpif90 \
   -Dcosma_ROOT="$(cat /dev/shm/spack-stage/cosma-prefix)"
 cmake --build /dev/shm/spack-stage/consumer --verbose
 
