@@ -1,5 +1,7 @@
 ## Building COSMA
 
+COSMA requires CMake 4.1 or newer. On systems with an older CMake, get a recent one with `pip install cmake` or `spack install cmake`.
+
 To build COSMA, do the following steps:
 ```bash
 # clone the repository
@@ -23,8 +25,11 @@ make -j 8
 > !! Note the *--recursive* flag !!
 
 Other important options that can be passed to `cmake` are the following:
-- `COSMA_BLAS:` `MKL` (default), `OPENBLAS`, `CRAY_LIBSCI`, `CUSTOM`, `CUDA` or `ROCM`. Determines which backend will be used for the local matrix multiplication calls.
+- `COSMA_BLAS:` `auto`, `MKL`, `OPENBLAS`, `FLEXIBLAS`, `ARMPL`, `BLIS`, `ATLAS`, `NVPL`, `CRAY_LIBSCI`, `CUSTOM`, `CUDA` or `ROCM`. Determines which backend will be used for the local matrix multiplication calls. CPU BLAS libraries are located with CMake's [FindBLAS](https://cmake.org/cmake/help/latest/module/FindBLAS.html) through the Fortran `?gemm_` interface: `COSMA_BLAS` selects `BLA_VENDOR`, which can also be set directly (e.g. `-DCOSMA_BLAS=CUSTOM -DBLA_VENDOR=Fujitsu_SSL2`). `auto`, `CUSTOM` and `CRAY_LIBSCI` search all vendors, including a BLAS linked implicitly by the compiler wrappers; a specific library can be given with `-DBLAS_LIBRARIES=...`.
+- `COSMA_BLAS_THREADING:` `openmp` (default) or `sequential` (also `thread`, `gnu-thread`, `intel-thread`, `tbb-thread` for MKL ScaLAPACK). Threading model of the BLAS library.
+- `COSMA_BLAS_INTERFACE:` `32bits` (default) or `64bits`. Integer size of the BLAS interface.
 - `COSMA_SCALAPACK:` OFF (default), `MKL`, `CRAY_LIBSCI`, `CUSTOM`. If specified, `COSMA` will also provide ScaLAPACK wrappers, thus offering `pdgemm`, `psgemm`, `pzgemm` and `pcgemm` functions, which completely match the ScaLAPACK API.
+  With `MKL`, ScaLAPACK is located with oneMKL's `MKLConfig.cmake` (point to it with `MKL_DIR`, `MKL_ROOT` or the `MKLROOT` environment variable). The oneMKL configuration follows `COSMA_BLAS_INTERFACE`, `COSMA_BLAS_THREADING` and the MPI library; override it with `-DMKL_INTERFACE=lp64|ilp64`, `-DMKL_THREADING=sequential|gnu_thread|intel_thread|tbb_thread` or `-DMKL_MPI=intelmpi|openmpi|mpich`.
 
 ## Building COSMA on Multi-GPU Systems
 

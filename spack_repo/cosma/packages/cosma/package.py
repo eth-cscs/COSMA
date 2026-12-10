@@ -63,6 +63,7 @@ class Cosma(CMakePackage):
     depends_on("fortran", type="build")
 
     depends_on("cmake@3.22:", type="build")
+    depends_on("cmake@4.1:", type="build", when="@master")
     depends_on("mpi@3:")
     depends_on("blas", when="~cuda ~rocm")
     depends_on("scalapack", when="+scalapack")
