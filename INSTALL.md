@@ -29,7 +29,7 @@ Other important options that can be passed to `cmake` are the following:
 - `COSMA_BLAS_THREADING:` `openmp` (default) or `sequential` (also `thread`, `gnu-thread`, `intel-thread`, `tbb-thread` for MKL ScaLAPACK). Threading model of the BLAS library.
 - `COSMA_BLAS_INTERFACE:` `32bits` (default) or `64bits`. Integer size of the BLAS interface.
 - `COSMA_SCALAPACK:` OFF (default), `MKL`, `CRAY_LIBSCI`, `CUSTOM`. If specified, `COSMA` will also provide ScaLAPACK wrappers, thus offering `pdgemm`, `psgemm`, `pzgemm` and `pcgemm` functions, which completely match the ScaLAPACK API.
-  With `MKL`, ScaLAPACK is located with oneMKL's `MKLConfig.cmake` (point to it with `MKL_DIR`, `MKL_ROOT` or the `MKLROOT` environment variable). The oneMKL configuration follows `COSMA_BLAS_INTERFACE`, `COSMA_BLAS_THREADING` and the MPI library; override it with `-DMKL_INTERFACE=lp64|ilp64`, `-DMKL_THREADING=sequential|gnu_thread|intel_thread|tbb_thread` or `-DMKL_MPI=intelmpi|openmpi|mpich`.
+  Explicit libraries can be given with `-DSCALAPACK_LIBRARIES=...`, which skips the search (like `BLAS_LIBRARIES` for BLAS). With `MKL`, ScaLAPACK is located with oneMKL's `MKLConfig.cmake` (point to it with `MKL_DIR`, `MKL_ROOT` or the `MKLROOT` environment variable). The oneMKL configuration follows `COSMA_BLAS_INTERFACE`, `COSMA_BLAS_THREADING` and the MPI library; override it with `-DMKL_INTERFACE=lp64|ilp64`, `-DMKL_THREADING=sequential|gnu_thread|intel_thread|tbb_thread` or `-DMKL_MPI=intelmpi|openmpi|mpich`.
 
 ## Building COSMA on Multi-GPU Systems
 

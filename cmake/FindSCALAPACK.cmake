@@ -1,6 +1,9 @@
 include(FindPackageHandleStandardArgs)
 
-if(COSMA_SCALAPACK STREQUAL "MKL")
+if(SCALAPACK_LIBRARIES)
+  # libraries given explicitly (-DSCALAPACK_LIBRARIES=...): no search
+  set(COSMA_SCALAPACK_LINK_LIBRARIES "${SCALAPACK_LIBRARIES}")
+elseif(COSMA_SCALAPACK STREQUAL "MKL")
   # oneMKL's MKLConfig.cmake (MKL_DIR, MKL_ROOT or env MKLROOT). Its options
   # are set as normal variables: with CMP0077 NEW, option() and the cache
   # defaults of MKLConfig keep them, and nothing is written to the user's cache.

@@ -99,6 +99,20 @@ class Cosma(CMakePackage):
 
     depends_on("costa@2.3:", when="@2.8:")
 
+    # COSMA calls the unsuffixed Fortran BLAS symbols (dgemm_)
+    requires(
+        "^[virtuals=blas] openblas symbol_suffix=none",
+        when="^[virtuals=blas] openblas",
+        msg="COSMA needs OpenBLAS without symbol suffix",
+    )
+
+    # the ScaLAPACK wrappers of COSMA (pxgemm) take 32-bit integers
+    conflicts(
+        "+scalapack",
+        when="^[virtuals=scalapack] intel-oneapi-mkl+ilp64",
+        msg="COSMA's ScaLAPACK wrappers need the LP64 (32-bit integer) MKL ScaLAPACK",
+    )
+
     # adds COSMA_BLAS=SSL2; applies to 2.6.3-2.6.6 only. Later versions take SSL2
     # as COSMA_BLAS=CUSTOM with BLAS_LIBRARIES from the spec (FindBLAS).
     patch("fj-ssl2.patch", when="@2.6.3:2.6.6 ^fujitsu-ssl2")
@@ -108,6 +122,15 @@ class Cosma(CMakePackage):
             env.set("CUDA_PATH", self.spec["cuda"].prefix)
 
     def cosma_blas_cmake_arg(self):
+        # COSMA >= 2.9 locates the host BLAS with CMake's FindBLAS and gets the
+        # libraries of the spec (see cmake_args): no vendor mapping needed.
+        if self.spec.satisfies("@2.9:"):
+            if self.spec.satisfies("+cuda"):
+                return "CUDA"
+            if self.spec.satisfies("+rocm"):
+                return "ROCM"
+            return "CUSTOM"
+
         query_to_cmake_arg = [
             ("+cuda", "CUDA"),
             ("+rocm", "ROCM"),
@@ -141,6 +164,9 @@ class Cosma(CMakePackage):
 
         if spec.satisfies("~scalapack"):
             return "OFF"
+        # COSMA >= 2.9 takes the ScaLAPACK libraries of the spec (see cmake_args)
+        elif spec.satisfies("@2.9:") and spec["scalapack"].libs.libraries:
+            return "CUSTOM"
         elif spec.satisfies("^[virtuals=scalapack] intel-oneapi-mkl"):
             return "MKL"
         elif spec.satisfies("^cray-libsci"):
@@ -163,9 +189,26 @@ class Cosma(CMakePackage):
             self.define_from_variant("BUILD_SHARED_LIBS", "shared"),
         ]
 
-        # COSMA >= 2.9 locates the host BLAS with CMake's FindBLAS: hand it the
-        # libraries of the spec instead of letting it search.
-        if self.spec.satisfies("@2.9: ~cuda ~rocm") and self.cosma_blas_cmake_arg() == "CUSTOM":
-            args.append(self.define("BLAS_LIBRARIES", self.spec["blas"].libs.libraries))
+        if self.spec.satisfies("@2.9: ~cuda ~rocm"):
+            blas = self.spec["blas"]
+            # Pass the libraries of the spec to FindBLAS. An empty list (e.g. a
+            # BLAS linked implicitly by Cray compiler wrappers) lets it search.
+            if blas.libs.libraries:
+                args.append(self.define("BLAS_LIBRARIES", blas.libs.libraries))
+            # Providers with 64-bit integers have an ilp64 variant (MKL,
+            # OpenBLAS, BLIS/AOCL, ArmPL, NVPL, ESSL); others are 32-bit only.
+            args.append(
+                self.define(
+                    "COSMA_BLAS_INTERFACE", "64bits" if blas.satisfies("+ilp64") else "32bits"
+                )
+            )
+
+        if self.spec.satisfies("@2.9: +scalapack"):
+            # Pass the libraries of the spec; COSMA then skips its own search.
+            # For MKL they include BLACS for the MPI in use and the threading
+            # layer of the MKL spec.
+            scalapack_libs = self.spec["scalapack"].libs.libraries
+            if scalapack_libs:
+                args.append(self.define("SCALAPACK_LIBRARIES", scalapack_libs))
 
         return args
