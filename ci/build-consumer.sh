@@ -8,6 +8,12 @@ set -xeo pipefail
 source /dev/shm/spack-stage/cosma-env.sh
 export PATH=/user-environment/env/cosma/bin:$PATH
 
+# The test jobs run without LD_LIBRARY_PATH, so the binaries must find every
+# library through their RPATH. CMake leaves directories in LIBRARY_PATH (set
+# to MKL's lib by spack load) out of the RPATH. The compiler's own runtime
+# libraries need nothing: spack's gcc adds an RPATH to them itself.
+unset LIBRARY_PATH
+
 cmake -S ./ci/consumer -B /dev/shm/spack-stage/consumer \
   -DCMAKE_CXX_COMPILER=g++ \
   -DCMAKE_Fortran_COMPILER=gfortran \
