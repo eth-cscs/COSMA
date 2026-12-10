@@ -11,7 +11,7 @@ gcc-env:
   # network:mpi), the same packages as cosma's because of unify: true
   - costa
   - intel-oneapi-mkl
-  - cmake
+  - "cmake@4.1:"  # cosma@2.9: needs it, reused by the CI build job
   variants:
   - +mpi
   views:
