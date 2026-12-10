@@ -6,7 +6,7 @@ gcc-env:
   specs:
   # cosma itself is built from source in the CI build job (spack develop),
   # listing it here pulls all of its dependencies into the base uenv
-  - cosma@master +scalapack +tests +apps ^[virtuals=blas,scalapack] intel-oneapi-mkl +cluster threads=openmp mpi_family=mpich
+  - cosma@2.8.5 +scalapack +tests +apps ^[virtuals=blas,scalapack] intel-oneapi-mkl +cluster threads=openmp mpi_family=mpich
   - cmake
   variants:
   - +mpi
