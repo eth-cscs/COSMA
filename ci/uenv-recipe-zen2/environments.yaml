@@ -1,0 +1,19 @@
+gcc-env:
+  compiler: [gcc]
+  network:
+    mpi: cray-mpich@9.2.1
+  unify: true
+  specs:
+  # cosma itself is built from source in the CI build job (spack develop),
+  # listing it here pulls all of its dependencies into the base uenv
+  - cosma@master +scalapack +tests +apps ^[virtuals=blas,lapack,scalapack] intel-oneapi-mkl +cluster threads=openmp mpi_family=mpich
+  - cmake
+  variants:
+  - +mpi
+  views:
+    cosma:
+      link: roots
+      uenv:
+        add_compilers: true
+        prefix_paths:
+          LD_LIBRARY_PATH: [lib, lib64]
