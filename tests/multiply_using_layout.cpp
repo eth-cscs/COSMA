@@ -112,9 +112,14 @@ TEST(MultiplyUsingLayout, ) {
         ASSERT_EQ(C.matrix_size(), C_act.matrix_size());
 
         // Check if data elements match. Fail if an element doesn't match.
+        // multiply_using_layout and multiply may accumulate the k-sum in a
+        // different order, so allow rounding differences of a few ulps
+        // (relative tolerance), instead of a 4-ulp exact comparison.
         //
+        constexpr scalar_t rtol = 1e-13;
         for (int i = 0; i < C_act.matrix_size(); ++i) {
-            ASSERT_DOUBLE_EQ(C_data[i], C_act_data[i]);
+            ASSERT_NEAR(C_data[i], C_act_data[i],
+                        rtol * std::max(scalar_t{1}, std::abs(C_data[i])));
         }
     }
 }
