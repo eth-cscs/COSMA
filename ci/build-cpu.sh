@@ -26,4 +26,8 @@ spack -e ./spack-env install
 spack -e ./spack-env location -i cosma > /dev/shm/spack-stage/cosma-prefix
 spack -e ./spack-env find -lv cosma
 
+# record the run environment of cosma and its dependencies, used by the
+# consumer build job to find them
+spack -e ./spack-env load --sh cosma > /dev/shm/spack-stage/cosma-env.sh
+
 tar -cf builddir.tar /dev/shm/spack-stage
