@@ -17,7 +17,7 @@
 #export CUDA_PATH=<FIXME> 
 
 # Options
-# ^^^^^^^
+ ^^^^^^^
 # 
 # `CMAKE_BUILD_TYPE` := Debug|Release|Profile (default: Release)
 #
