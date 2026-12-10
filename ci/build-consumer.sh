@@ -15,7 +15,7 @@ export PATH=/user-environment/env/cosma/bin:$PATH
 unset LIBRARY_PATH
 
 cmake -S ./ci/consumer -B /dev/shm/spack-stage/consumer \
-  -DCMAKE_CXX_COMPILER=g++ \
+  -DCMAKE_CXX_COMPILER=mpic++ \
   -DCMAKE_Fortran_COMPILER=gfortran \
   -Dcosma_ROOT="$(cat /dev/shm/spack-stage/cosma-prefix)"
 cmake --build /dev/shm/spack-stage/consumer --verbose
