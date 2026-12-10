@@ -138,3 +138,10 @@ consumer_prefixed_pxgemm:
     SLURM_JOB_NUM_NODES: 1
     SLURM_NTASKS: 8
     TEST_BINARY: consumer.prefixed_pxgemm
+
+consumer_pxgemm_fortran:
+  extends: .run_consumer_eiger
+  variables:
+    SLURM_JOB_NUM_NODES: 2
+    SLURM_NTASKS: 16
+    TEST_BINARY: consumer.pxgemm_fortran
