@@ -157,6 +157,12 @@ if (NOT COSMA_BLAS_VENDOR STREQUAL "OFF")
   endif()
 
   find_package(BLAS REQUIRED)
+  # BLAS libraries given by the user (-DBLAS_LIBRARIES, a cache entry) are
+  # passed on to the consumers of cosmaConfig.cmake instead of a new search.
+  if (DEFINED CACHE{BLAS_LIBRARIES})
+    set(COSMA_BLAS_LIBRARIES "${BLAS_LIBRARIES}")
+    set(COSMA_BLAS_LINKER_FLAGS "${BLAS_LINKER_FLAGS}")
+  endif()
   message(STATUS "COSMA BLAS (BLA_VENDOR=${BLA_VENDOR}): ${BLAS_LIBRARIES}")
 endif()
 
