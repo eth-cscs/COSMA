@@ -4,6 +4,7 @@ include:
 stages:
   - baseimage
   - build
+  - consumer
   - test
 
 build base uenv zen2:
@@ -34,6 +35,20 @@ build cosma eiger:
       source /dev/shm/spack-clone/share/spack/setup-env.sh
       bwrap --dev-bind / / --tmpfs ~ -- ./ci/build-cpu.sh
 
+build consumer eiger:
+  extends: .uenv-runner-eiger-zen2
+  stage: consumer
+  needs: ["build cosma eiger"]
+  image: cosma-zen2/v1:$CI_PIPELINE_ID
+  artifacts:
+    paths:
+      - consumer.tar
+  variables:
+    SLURM_TIMELIMIT: '15:00'
+  script:
+    - tar xf ./builddir.tar -C /
+    - ./ci/build-consumer.sh
+
 .run_tests_eiger:
   extends: [.uenv-runner-eiger-zen2]
   image: cosma-zen2/v1:$CI_PIPELINE_ID
@@ -44,7 +59,7 @@ build cosma eiger:
     USE_MPI: 'YES'
     MPICH_MAX_THREAD_SAFETY: multiple
     SLURM_HINT: nomultithread
-    SLURM_CPU_BIND: verbose,cores
+    SLURM_CPU_BIND: verbose  # --hint is ignored together with any other --cpu-bind
     SLURM_CPUS_PER_TASK: 4
     SRUN_CPUS_PER_TASK: 4
     OMP_NUM_THREADS: 4
@@ -53,13 +68,13 @@ build cosma eiger:
     - |
       # one rank per node unpacks the build artifact into node-local /dev/shm
       if [ "$SLURM_LOCALID" -eq 0 ]; then
-        tar xf ./builddir.tar -C /
+        for t in ./*.tar; do tar xf $t -C /; done
         touch /dev/shm/unpack_done_$CI_JOB_ID
       fi
       while [ ! -f /dev/shm/unpack_done_$CI_JOB_ID ]; do
         sleep 0.2
       done
-      exec $(cat /dev/shm/spack-stage/cosma-prefix)/bin/$TEST_BINARY
+      exec ${TEST_DIR:-$(cat /dev/shm/spack-stage/cosma-prefix)/bin}/$TEST_BINARY
 
 mapper:
   extends: .run_tests_eiger
@@ -102,3 +117,31 @@ finalize_hook:
     SLURM_JOB_NUM_NODES: 1
     SLURM_NTASKS: 4
     TEST_BINARY: test.finalize_hook
+
+# a downstream CMake project using the installed cosma
+.run_consumer_eiger:
+  extends: .run_tests_eiger
+  needs: ["build cosma eiger", "build consumer eiger"]
+  variables:
+    TEST_DIR: /dev/shm/spack-stage/consumer
+
+consumer_pxgemm:
+  extends: .run_consumer_eiger
+  variables:
+    SLURM_JOB_NUM_NODES: 2
+    SLURM_NTASKS: 16
+    TEST_BINARY: consumer.pxgemm
+
+consumer_prefixed_pxgemm:
+  extends: .run_consumer_eiger
+  variables:
+    SLURM_JOB_NUM_NODES: 1
+    SLURM_NTASKS: 8
+    TEST_BINARY: consumer.prefixed_pxgemm
+
+consumer_pxgemm_fortran:
+  extends: .run_consumer_eiger
+  variables:
+    SLURM_JOB_NUM_NODES: 2
+    SLURM_NTASKS: 16
+    TEST_BINARY: consumer.pxgemm_fortran

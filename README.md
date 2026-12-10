@@ -62,7 +62,7 @@ The paper and other materials on COSMA are available under the following link:
 - **C/Fortran Interface:** written in `C++`, but provides `C` and `Fortran` interfaces.
 - **Custom Types:** fully templatized types.
 - **GPU acceleration:** supports both **NVIDIA** and **AMD** GPUs.
-- **Supported BLAS (CPU) backends:** MKL, LibSci, NETLIB, BLIS, ATLAS.
+- **Supported BLAS (CPU) backends:** any BLAS found by CMake's `FindBLAS`, e.g. MKL, OpenBLAS, FlexiBLAS, ArmPL, NVPL, LibSci, NETLIB, BLIS, ATLAS.
 - **Custom Data Layout Support:** natively uses its own blocked data layout of matrices, but supports arbitrary grid-like data layout of matrices.
 - **Tranposition/Conjugation Support:** matrices `A` and `B` can be transposed and/or conjugated.
 - **Communication and Computation Overlap:** supports overlapping of communication and computation.
@@ -75,20 +75,24 @@ See [Installation Instructions](INSTALL.md).
 
 ## COSMA Dependencies
 
-COSMA is a CMake project and requires a recent CMake(>=3.17).
+COSMA is a CMake project and requires a recent CMake (>=4.1).
 
 External dependencies:
 
 - `MPI 3`: (required)
 - `BLAS`: when the problem becomes local, COSMA uses provided `?gemm` backend, which can be one of the following:
-     - `MKL` (default)
+     - `auto`: any BLAS found by CMake's `FindBLAS`
+     - `MKL`
      - `OPENBLAS`
+     - `FLEXIBLAS`
+     - `ARMPL`
      - `BLIS`
      - `ATLAS`
+     - `NVPL`
      - `CRAY_LIBSCI`: `Cray-libsci` or `Cray-libsci_acc` (GPU-accelerated)
      - `CUDA`: `cublas` is used for NVIDIA GPUs
      - `ROCM`: `rocBLAS` is used for AMD GPUs
-     - `CUSTOM`: user-provided BLAS API
+     - `CUSTOM`: user-provided BLAS, selected with `BLA_VENDOR` or `BLAS_LIBRARIES`
 
 Some dependencies are bundled as submodules and need not be installed explicitly:
 
@@ -129,7 +133,7 @@ export CC=`which cc`
 export CXX=`which CC`
 
 # choose BLAS and SCALAPACK versions you want to use
-# COSMA_BLAS can be: MKL, OpenBLAS, CRAY_LIBSCI, CUDA, ROCM, CUSTOM
+# COSMA_BLAS can be: auto, MKL, OPENBLAS, FLEXIBLAS, ARMPL, BLIS, ATLAS, NVPL, CRAY_LIBSCI, CUDA, ROCM, CUSTOM
 # COSMA_SCALAPACK can be MKL, CRAY_LIBSCI, CUSTOM
 cmake -DCOSMA_BLAS=CUDA -DCOSMA_SCALAPACK=MKL -DCMAKE_INSTALL_PREFIX=<installation dir>/cosma ..
 make -j 8

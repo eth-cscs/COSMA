@@ -13,7 +13,7 @@ class Cosma(CMakePackage):
     Distributed Communication-Optimal Matrix-Matrix Multiplication Library
     """
 
-    maintainers("haampie", "kabicm", "teonnik", "simonpintarelli", "mtaillefumier")
+    maintainers("haampie", "kabicm", "simonpintarelli", "mtaillefumier")
     homepage = "https://github.com/eth-cscs/COSMA"
     url = "https://github.com/eth-cscs/COSMA/archive/refs/tags/v2.6.6.tar.gz"
     git = "https://github.com/eth-cscs/COSMA.git"
@@ -23,6 +23,12 @@ class Cosma(CMakePackage):
     # note: The default archives produced with github do not have the archives
     #       of the submodules.
     version("master", branch="master", submodules=False)
+    version("2.8.5", sha256="0ad8e42807cd52ca0e92d27304e2a178e449c88cbaf0d94a410e2487369a3fe1")
+    version("2.8.4", sha256="b478cc239a99baf6fdf889d123308a6b01a4521330bdb3f4def457feb0f7dfa0")
+    version("2.8.2", sha256="bcf42558c1cdc35e91f662a9e87ae606f22d0c1aaf0cb763a6e4385c412c8f6b")
+    version("2.8.1", sha256="563bb0785dca32ede780a05ad424db9b6d7f473a909ca423931b96204e2b5d9c")
+    version("2.8.0", sha256="fd5a0b64c2858858eac46d1a897d51d844cf68f303b480f2e2b3f5a04eb83b5c")
+    version("2.7.1", sha256="ef9acaecf0c073cb3358ea6fed07388811ba2f47469ba3803eefff956403f50e")
     version("2.7.0", sha256="f4775d18379539d7bb5053bff8acb4e13d6ed31a9677f498d9099a7500488789")
     version("2.6.6", sha256="1604be101e77192fbcc5551236bc87888d336e402f5409bbdd9dea900401cc37")
     version("2.6.5", sha256="10d9b7ecc1ce44ec5b9e0c0bf89278a63029912ec3ea99661be8576b553ececf")
@@ -48,6 +54,12 @@ class Cosma(CMakePackage):
     variant("apps", default=False, description="Build miniapp")
     variant("profiling", default=False, description="Enable profiling")
     variant("gpu_direct", default=False, description="GPU aware MPI")
+    variant(
+        "unified_memory",
+        default=False,
+        description="Enable unified memory support",
+        when="@2.8.2:+rocm",
+    )
 
     with when("+cuda"):
         variant("nccl", default=False, description="Use cuda nccl")
@@ -55,14 +67,12 @@ class Cosma(CMakePackage):
     with when("+rocm"):
         variant("rccl", default=False, description="Use rocm rccl")
 
-    with when("@2.8.0:+rocm"):
-        variant("unified_memory", default=False)
-
     depends_on("cxx", type="build")
     depends_on("c", type="build")
     depends_on("fortran", type="build")
 
     depends_on("cmake@3.22:", type="build")
+    depends_on("cmake@4.1:", type="build", when="@2.9:")
     depends_on("mpi@3:")
     depends_on("blas", when="~cuda ~rocm")
     depends_on("scalapack", when="+scalapack")
@@ -87,13 +97,40 @@ class Cosma(CMakePackage):
         depends_on("semiprof", when="+profiling")
         depends_on("costa+profiling", when="+profiling")
 
-    patch("fj-ssl2.patch", when="^fujitsu-ssl2")
+    depends_on("costa@2.3:", when="@2.8:")
+
+    # COSMA calls the unsuffixed Fortran BLAS symbols (dgemm_)
+    requires(
+        "^[virtuals=blas] openblas symbol_suffix=none",
+        when="^[virtuals=blas] openblas",
+        msg="COSMA needs OpenBLAS without symbol suffix",
+    )
+
+    # the ScaLAPACK wrappers of COSMA (pxgemm) take 32-bit integers
+    conflicts(
+        "+scalapack",
+        when="^[virtuals=scalapack] intel-oneapi-mkl+ilp64",
+        msg="COSMA's ScaLAPACK wrappers need the LP64 (32-bit integer) MKL ScaLAPACK",
+    )
+
+    # adds COSMA_BLAS=SSL2; applies to 2.6.3-2.6.6 only. Later versions take SSL2
+    # as COSMA_BLAS=CUSTOM with BLAS_LIBRARIES from the spec (FindBLAS).
+    patch("fj-ssl2.patch", when="@2.6.3:2.6.6 ^fujitsu-ssl2")
 
     def setup_build_environment(self, env: EnvironmentModifications) -> None:
         if self.spec.satisfies("+cuda"):
             env.set("CUDA_PATH", self.spec["cuda"].prefix)
 
     def cosma_blas_cmake_arg(self):
+        # COSMA >= 2.9 locates the host BLAS with CMake's FindBLAS and gets the
+        # libraries of the spec (see cmake_args): no vendor mapping needed.
+        if self.spec.satisfies("@2.9:"):
+            if self.spec.satisfies("+cuda"):
+                return "CUDA"
+            if self.spec.satisfies("+rocm"):
+                return "ROCM"
+            return "CUSTOM"
+
         query_to_cmake_arg = [
             ("+cuda", "CUDA"),
             ("+rocm", "ROCM"),
@@ -101,14 +138,17 @@ class Cosma(CMakePackage):
             ("^[virtuals=blas] cray-libsci", "CRAY_LIBSCI"),
             ("^[virtuals=blas] netlib-lapack", "CUSTOM"),
             ("^[virtuals=blas] openblas", "OPENBLAS"),
-            ("^[virtuals=blas] fujitsu-ssl2", "SSL2"),
         ]
+
+        if self.spec.satisfies("@2.6.3:2.6.6"):
+            query_to_cmake_arg.append(("^[virtuals=blas] fujitsu-ssl2", "SSL2"))
 
         if self.version >= Version("2.4.0"):
             query_to_cmake_arg.extend(
                 [
                     ("^[virtuals=blas] blis", "BLIS"),
                     ("^[virtuals=blas] amdblis", "BLIS"),
+                    ("^[virtuals=blas] aocl-blas", "BLIS"),
                     ("^[virtuals=blas] atlas", "ATLAS"),
                 ]
             )
@@ -124,6 +164,9 @@ class Cosma(CMakePackage):
 
         if spec.satisfies("~scalapack"):
             return "OFF"
+        # COSMA >= 2.9 takes the ScaLAPACK libraries of the spec (see cmake_args)
+        elif spec.satisfies("@2.9:") and spec["scalapack"].libs.libraries:
+            return "CUSTOM"
         elif spec.satisfies("^[virtuals=scalapack] intel-oneapi-mkl"):
             return "MKL"
         elif spec.satisfies("^cray-libsci"):
@@ -132,7 +175,7 @@ class Cosma(CMakePackage):
         return "CUSTOM"
 
     def cmake_args(self):
-        return [
+        args = [
             self.define_from_variant("COSMA_WITH_TESTS", "tests"),
             self.define_from_variant("COSMA_WITH_APPS", "apps"),
             self.define_from_variant("COSMA_WITH_NCCL", "nccl"),
@@ -145,3 +188,27 @@ class Cosma(CMakePackage):
             self.define("COSMA_SCALAPACK", self.cosma_scalapack_cmake_arg()),
             self.define_from_variant("BUILD_SHARED_LIBS", "shared"),
         ]
+
+        if self.spec.satisfies("@2.9: ~cuda ~rocm"):
+            blas = self.spec["blas"]
+            # Pass the libraries of the spec to FindBLAS. An empty list (e.g. a
+            # BLAS linked implicitly by Cray compiler wrappers) lets it search.
+            if blas.libs.libraries:
+                args.append(self.define("BLAS_LIBRARIES", blas.libs.libraries))
+            # Providers with 64-bit integers have an ilp64 variant (MKL,
+            # OpenBLAS, BLIS/AOCL, ArmPL, NVPL, ESSL); others are 32-bit only.
+            args.append(
+                self.define(
+                    "COSMA_BLAS_INTERFACE", "64bits" if blas.satisfies("+ilp64") else "32bits"
+                )
+            )
+
+        if self.spec.satisfies("@2.9: +scalapack"):
+            # Pass the libraries of the spec; COSMA then skips its own search.
+            # For MKL they include BLACS for the MPI in use and the threading
+            # layer of the MKL spec.
+            scalapack_libs = self.spec["scalapack"].libs.libraries
+            if scalapack_libs:
+                args.append(self.define("SCALAPACK_LIBRARIES", scalapack_libs))
+
+        return args

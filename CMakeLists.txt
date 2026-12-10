@@ -1,9 +1,9 @@
-cmake_minimum_required(VERSION 3.24 FATAL_ERROR)
+cmake_minimum_required(VERSION 4.1 FATAL_ERROR)
 
 project(cosma
   DESCRIPTION "Communication Optimal Matrix Multiplication"
   HOMEPAGE_URL "https://github.com/eth-cscs/COSMA"
-  VERSION 2.8.5
+  VERSION 2.9.0
   LANGUAGES CXX)
 
 include(FetchContent)
@@ -19,7 +19,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS "YES") # always write compile_commands.json
 
 set(COSMA_GPU_BACKENDS_LIST "CUDA" "ROCM")
 set(COSMA_SCALAPACK_LIST "OFF" "MKL" "CRAY_LIBSCI" "NVPL" "CUSTOM")
-set(COSMA_BLAS_LIST   "auto" "MKL" "OPENBLAS" "CRAY_LIBSCI" "NVPL" "CUSTOM" "BLIS" "ATLAS" "CUDA" "ROCM" "OFF")
+set(COSMA_BLAS_LIST   "auto" "MKL" "OPENBLAS" "FLEXIBLAS" "ARMPL" "CRAY_LIBSCI" "NVPL" "CUSTOM" "BLIS" "ATLAS" "CUDA" "ROCM" "OFF")
 option(COSMA_WITH_TESTS "Generate the test target." ON)
 option(COSMA_WITH_APPS "Generate the miniapp targets." ON)
 option(COSMA_WITH_BENCHMARKS "Generate the benchmark targets." ON)
@@ -42,8 +42,8 @@ set_property(CACHE COSMA_BLAS PROPERTY STRINGS ${COSMA_BLAS_LIST})
 # implementation. We have to sort out what we should find for the FindBLAS and
 # GPU supports since they are treated as separate components
 
-if(COSMA_BLAS STREQUAL "OFF")
-    message(FATAL_ERROR "A Blas implementation is needed when running on CPU only: choices are : auto, MKL, OPENBLAS, CRAY_LIBSCI, CUSTOM, BLIS, ATLAS, FLEXIBLAS, ARMPL, GenericBLAS, CUDA or ROCM")
+if(COSMA_BLAS STREQUAL "OFF" OR NOT COSMA_BLAS IN_LIST COSMA_BLAS_LIST)
+    message(FATAL_ERROR "Invalid COSMA_BLAS '${COSMA_BLAS}'. A BLAS implementation is needed, choices are: auto, MKL, OPENBLAS, FLEXIBLAS, ARMPL, CRAY_LIBSCI, NVPL, CUSTOM, BLIS, ATLAS, CUDA or ROCM")
 endif()
 
 if (COSMA_BLAS MATCHES "CUDA|ROCM")
@@ -79,16 +79,91 @@ if(NOT COSMA_SCALAPACK IN_LIST COSMA_SCALAPACK_LIST)
   message(FATAL_ERROR "Invalid value for COSMA_SCALAPACK!")
 endif()
 
-# the blas targets are only defined when COSMA_SCALAPACK is ON whatever value of COSMA_GPU_BACKEND
-if (NOT COSMA_SCALAPACK MATCHES "OFF")
-  if (COSMA_SCALAPACK MATCHES "MKL" OR COSMA_SCALAPACK MATCHES "CRAY_LIBSCI" OR COSMA_SCALAPACK MATCHES "NVPL")
-    set(COSMA_BLAS_VENDOR ${COSMA_SCALAPACK})
-  endif()
+# Threading model and integer size of the host BLAS (also used to select the
+# MKL and NVPL ScaLAPACK libraries).
+set(COSMA_BLAS_THREADING "openmp" CACHE STRING "threading model of the BLAS library")
+set_property(CACHE COSMA_BLAS_THREADING PROPERTY STRINGS
+  "sequential" "thread" "gnu-thread" "intel-thread" "tbb-thread" "openmp")
+set(COSMA_BLAS_INTERFACE "32bits" CACHE STRING
+  "integer size of the BLAS interface: 32bits or 64bits")
+set_property(CACHE COSMA_BLAS_INTERFACE PROPERTY STRINGS "32bits" "64bits")
+if(NOT COSMA_BLAS_INTERFACE MATCHES "^(32|64)bits$")
+  message(FATAL_ERROR "COSMA_BLAS_INTERFACE must be 32bits or 64bits")
 endif()
 
+# ScaLAPACK from MKL, LibSci or NVPL implies the BLAS of the same vendor.
+if (COSMA_GPU_BACKEND STREQUAL "OFF" AND COSMA_SCALAPACK MATCHES "^(MKL|CRAY_LIBSCI|NVPL)$")
+  set(COSMA_BLAS_VENDOR ${COSMA_SCALAPACK})
+endif()
 
-if (NOT COSMA_BLAS_VENDOR MATCHES "OFF|CUDA|ROCM")
-  find_package(Blas REQUIRED)
+# Host BLAS, located with CMake's FindBLAS. COSMA_BLAS selects BLA_VENDOR,
+# unless BLA_VENDOR is given explicitly. For auto, CUSTOM and CRAY_LIBSCI all
+# vendors are searched, including a BLAS linked implicitly by the compiler
+# (Cray compiler wrappers); set BLA_VENDOR or BLAS_LIBRARIES to choose one.
+if (NOT COSMA_BLAS_VENDOR STREQUAL "OFF")
+  enable_language(C) # FindBLAS checks the BLAS symbols with the C compiler
+
+  if (NOT DEFINED BLA_VENDOR)
+    if (COSMA_BLAS_VENDOR STREQUAL "MKL")
+      if (COSMA_BLAS_INTERFACE STREQUAL "64bits")
+        set(BLA_VENDOR "Intel10_64ilp")
+      else()
+        set(BLA_VENDOR "Intel10_64lp")
+      endif()
+      if (COSMA_BLAS_THREADING STREQUAL "sequential")
+        string(APPEND BLA_VENDOR "_seq")
+      endif()
+    elseif (COSMA_BLAS_VENDOR STREQUAL "OPENBLAS")
+      set(BLA_VENDOR "OpenBLAS")
+    elseif (COSMA_BLAS_VENDOR STREQUAL "FLEXIBLAS")
+      set(BLA_VENDOR "FlexiBLAS")
+    elseif (COSMA_BLAS_VENDOR STREQUAL "BLIS")
+      set(BLA_VENDOR "FLAME")
+    elseif (COSMA_BLAS_VENDOR STREQUAL "ATLAS")
+      set(BLA_VENDOR "ATLAS")
+    elseif (COSMA_BLAS_VENDOR STREQUAL "NVPL")
+      set(BLA_VENDOR "NVPL")
+    elseif (COSMA_BLAS_VENDOR STREQUAL "ARMPL")
+      set(BLA_VENDOR "Arm")
+      if (COSMA_BLAS_INTERFACE STREQUAL "64bits")
+        string(APPEND BLA_VENDOR "_ilp64")
+      endif()
+      if (NOT COSMA_BLAS_THREADING STREQUAL "sequential")
+        string(APPEND BLA_VENDOR "_mp")
+      endif()
+    endif()
+  endif()
+
+  if (NOT DEFINED BLA_SIZEOF_INTEGER)
+    if (COSMA_BLAS_INTERFACE STREQUAL "64bits")
+      set(BLA_SIZEOF_INTEGER 8)
+    else()
+      set(BLA_SIZEOF_INTEGER 4)
+    endif()
+  endif()
+
+  if (NOT DEFINED BLA_THREAD)
+    if (COSMA_BLAS_THREADING STREQUAL "sequential")
+      set(BLA_THREAD "SEQ")
+    else()
+      set(BLA_THREAD "OMP")
+    endif()
+  endif()
+
+  # FindBLAS links threaded MKL against the OpenMP runtime of the compiler
+  # (mkl_gnu_thread) only if OpenMP was found before.
+  if (NOT COSMA_BLAS_THREADING STREQUAL "sequential")
+    find_package(OpenMP)
+  endif()
+
+  find_package(BLAS REQUIRED)
+  # BLAS libraries given by the user (-DBLAS_LIBRARIES, a cache entry) are
+  # passed on to the consumers of cosmaConfig.cmake instead of a new search.
+  if (DEFINED CACHE{BLAS_LIBRARIES})
+    set(COSMA_BLAS_LIBRARIES "${BLAS_LIBRARIES}")
+    set(COSMA_BLAS_LINKER_FLAGS "${BLAS_LINKER_FLAGS}")
+  endif()
+  message(STATUS "COSMA BLAS (BLA_VENDOR=${BLA_VENDOR}): ${BLAS_LIBRARIES}")
 endif()
 
 if (NOT COSMA_SCALAPACK MATCHES "OFF")
@@ -189,7 +264,8 @@ add_subdirectory(src/cosma)
 install(DIRECTORY "${cosma_SOURCE_DIR}/src/cosma"
   DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}"
   FILES_MATCHING
-  PATTERN "*.hpp")
+  PATTERN "*.hpp"
+  PATTERN "*.h")
 
 write_basic_package_version_file(
   "${cosma_BINARY_DIR}/cosmaConfigVersion.cmake"
@@ -212,18 +288,9 @@ write_basic_package_version_file(
 install(FILES "${cosma_BINARY_DIR}/cosmaConfig.cmake"
   "${cosma_BINARY_DIR}/cosmaConfigVersion.cmake"
   "${cosma_BINARY_DIR}/cosmaConfigVersion.cmake"
-  "${cosma_SOURCE_DIR}/cmake/FindMKL.cmake"
-  "${cosma_SOURCE_DIR}/cmake/FindNVPL.cmake"
-  "${cosma_SOURCE_DIR}/cmake/FindBlas.cmake"
   "${cosma_SOURCE_DIR}/cmake/FindSCALAPACK.cmake"
-  "${cosma_SOURCE_DIR}/cmake/FindOPENBLAS.cmake"
-  "${cosma_SOURCE_DIR}/cmake/FindFLEXIBLAS.cmake"
-  "${cosma_SOURCE_DIR}/cmake/FindARMPL.cmake"
-  "${cosma_SOURCE_DIR}/cmake/FindATLAS.cmake"
   "${cosma_SOURCE_DIR}/cmake/FindCRAY_LIBSCI.cmake"
-  "${cosma_SOURCE_DIR}/cmake/FindGenericBLAS.cmake"
   "${cosma_SOURCE_DIR}/cmake/FindNCCL.cmake"
-  "${cosma_SOURCE_DIR}/cmake/FindBLIS.cmake"
   DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/cosma")
 
 install(FILES "${cosma_BINARY_DIR}/cosma.pc"

@@ -6,13 +6,19 @@ gcc-env:
   specs:
   # cosma itself is built from source in the CI build job (spack develop),
   # listing it here pulls all of its dependencies into the base uenv
-  - cosma@master +scalapack +tests +apps ^[virtuals=blas,scalapack] intel-oneapi-mkl +cluster threads=openmp mpi_family=mpich
-  - cmake
+  - cosma@2.8.5 +scalapack +tests +apps ^[virtuals=blas,scalapack] intel-oneapi-mkl +cluster threads=openmp mpi_family=mpich
+  # the dependencies of cosma, as roots for the view (cray-mpich is added by
+  # network:mpi), the same packages as cosma's because of unify: true
+  - costa
+  - intel-oneapi-mkl
+  - "cmake@4.1:"  # cosma@2.9: needs it, reused by the CI build job
   variants:
   - +mpi
   views:
+    # the cosma under test is installed by the CI build job, not from the view
     cosma:
       link: roots
+      exclude: [cosma]
       uenv:
         add_compilers: true
         prefix_paths:

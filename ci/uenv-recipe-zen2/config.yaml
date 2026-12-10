@@ -7,4 +7,5 @@ spack:
     repo: https://github.com/spack/spack-packages.git
     commit: 6421b5b7866b8e356568a1fa2b7f83634cb27cb6 # develop, 10 Dec 2026
 store: /user-environment
+default-view: cosma
 description: COSMA dependencies for COSMA CI on eiger (cpu, MKL)
