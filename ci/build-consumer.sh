@@ -6,12 +6,6 @@
 
 set -xeo pipefail
 
-# The binaries must find every library through their RPATH. CMake leaves
-# directories in LIBRARY_PATH (MKL sets it in its run environment) out of the
-# RPATH. The compiler's own runtime libraries need nothing: spack's gcc adds an
-# RPATH to them itself.
-unset LIBRARY_PATH
-
 cmake -S ./ci/consumer -B /dev/shm/spack-stage/consumer \
   -DCMAKE_CXX_COMPILER=mpic++ \
   -DCMAKE_Fortran_COMPILER=mpif90 \
