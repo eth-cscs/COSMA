@@ -1,7 +1,6 @@
 // a container class, containing all the parameters of pxgemm
 #pragma once
 #include <algorithm>
-#include <cmath>
 #include <vector>
 #include <stdexcept>
 #include <cosma/scalapack.hpp>
