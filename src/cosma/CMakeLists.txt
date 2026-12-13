@@ -71,14 +71,13 @@ list(APPEND INSTALLED_TARGETS_LIST "cosma")
 # build as a shared library is necessary here because of the function interposing
 if(COSMA_SCALAPACK)
   if (NOT TARGET cosma_pxgemm AND BUILD_SHARED_LIBS)
-    add_library(cosma_pxgemm scalapack.cpp
-      pxgemm_params.hpp
+    add_library(cosma_pxgemm
+      scalapack.cpp
       cosma_pxgemm.cpp
-      pxgemm.cpp
-    )
+      pxgemm.cpp)
 
-    target_link_libraries(cosma_pxgemm PUBLIC cosma
-    $<$<BOOL:${COSMA_WITH_PROFILING}>:semiprof::semiprof>)
+    target_link_libraries(cosma_pxgemm PRIVATE cosma
+      $<$<BOOL:${COSMA_WITH_PROFILING}>:semiprof::semiprof>)
 
     target_compile_definitions(cosma_pxgemm PRIVATE $<$<BOOL:${COSMA_WITH_PROFILING}>:COSMA_WITH_PROFILING>)
     list(APPEND INSTALLED_TARGETS_LIST "cosma_pxgemm")
@@ -88,13 +87,13 @@ if(COSMA_SCALAPACK)
   # it is aimed for users who don't want to overwrite the available scalapack API with cosma.
   # if SCALAPACK is found and cosma_prefixed_pxgemm library is not already created
   # then create it here and link it to the profiler if needed
-    add_library(cosma_prefixed_pxgemm scalapack.cpp
-      pxgemm_params.hpp
-      prefixed_pxgemm.cpp
-      cosma_pxgemm.cpp
+  add_library(cosma_prefixed_pxgemm
+    scalapack.cpp
+    prefixed_pxgemm.cpp
+    cosma_pxgemm.cpp
     )
     target_link_libraries(cosma_prefixed_pxgemm
-    PUBLIC cosma
+    PRIVATE cosma
     PRIVATE $<$<BOOL:${COSMA_WITH_PROFILING}>:semiprof::semiprof>)
     target_compile_definitions(cosma_prefixed_pxgemm PRIVATE $<$<BOOL:${COSMA_WITH_PROFILING}>:COSMA_WITH_PROFILING>)
     list(APPEND INSTALLED_TARGETS_LIST "cosma_prefixed_pxgemm")
@@ -109,11 +108,11 @@ if(COSMA_SCALAPACK)
       cosma_pxgemm.cpp
     )
     target_link_libraries(cosma_pxgemm_cpp
-                            PUBLIC cosma
-                            PRIVATE $<$<BOOL:${COSMA_WITH_PROFILING}>:semiprof::semiprof>)
+      PUBLIC cosma
+      PRIVATE $<$<BOOL:${COSMA_WITH_PROFILING}>:semiprof::semiprof>)
 
     target_compile_definitions(cosma_pxgemm_cpp
-                                  PRIVATE $<$<BOOL:${COSMA_WITH_PROFILING}>:COSMA_WITH_PROFILING>)
+      PRIVATE $<$<BOOL:${COSMA_WITH_PROFILING}>:COSMA_WITH_PROFILING>)
     list(APPEND INSTALLED_TARGETS_LIST "cosma_pxgemm_cpp")
   endif()
 endif()
