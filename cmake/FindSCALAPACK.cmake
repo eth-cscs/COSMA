@@ -102,10 +102,10 @@ find_package_handle_standard_args(SCALAPACK REQUIRED_VARS COSMA_SCALAPACK_LINK_L
 
 set(COSMA_SCALAPACK_FOUND "YES")
 
-if (NOT TARGET cosma::scalapack::scalapack)
-  add_library(cosma::scalapack::scalapack INTERFACE IMPORTED)
+if (NOT TARGET cosma::scalapack)
+  add_library(cosma::scalapack INTERFACE IMPORTED)
   set_target_properties(
-    cosma::scalapack::scalapack PROPERTIES INTERFACE_LINK_LIBRARIES
+    cosma::scalapack PROPERTIES INTERFACE_LINK_LIBRARIES
     "${COSMA_SCALAPACK_LINK_LIBRARIES}")
 endif()
 

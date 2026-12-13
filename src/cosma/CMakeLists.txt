@@ -44,12 +44,12 @@ target_link_libraries(cosma PUBLIC
   costa::costa
   $<TARGET_NAME_IF_EXISTS:roc::rccl>
   $<TARGET_NAME_IF_EXISTS:cosma::nccl>
-  $<$<STREQUAL:${COSMA_GPU_BACKEND},OFF>:BLAS::BLAS>
+  $<$<STREQUAL:${COSMA_GPU_BACKEND},OFF>:cosma::blas>
   $<TARGET_NAME_IF_EXISTS:Tiled-MM::Tiled-MM>
   $<$<STREQUAL:${COSMA_GPU_BACKEND},CUDA>:Tiled-MM::Tiled-MM>
   $<$<STREQUAL:${COSMA_GPU_BACKEND},ROCM>:Tiled-MM::Tiled-MM>
   $<$<BOOL:${COSMA_WITH_PROFILING}>:semiprof::semiprof>
-  $<$<BOOL:${COSMA_SCALAPACK}>:cosma::scalapack::scalapack>)
+  $<$<BOOL:${COSMA_SCALAPACK}>:cosma::scalapack>)
 
 target_compile_definitions(cosma PUBLIC
                               $<$<BOOL:${COSMA_WITH_NCCL}>:COSMA_WITH_NCCL>
