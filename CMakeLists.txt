@@ -157,6 +157,10 @@ if (NOT COSMA_BLAS_VENDOR STREQUAL "OFF")
   endif()
 
   find_package(BLAS REQUIRED)
+  # cosma links its own target: BLAS::BLAS belongs to the consumers of
+  # cosmaConfig.cmake, which define cosma::blas with the same libraries.
+  add_library(cosma::blas INTERFACE IMPORTED)
+  target_link_libraries(cosma::blas INTERFACE BLAS::BLAS)
   # BLAS libraries given by the user (-DBLAS_LIBRARIES, a cache entry) are
   # passed on to the consumers of cosmaConfig.cmake instead of a new search.
   if (DEFINED CACHE{BLAS_LIBRARIES})
@@ -183,7 +187,7 @@ FetchContent_Declare(
 # the joy of fetch_content. if we build costa and cosma together
 # fetch_content will pick up the FindSCALAPACK from cosma NOT costa.
 if (NOT TARGET costa::scalapack::scalapack AND NOT COSMA_SCALAPACK MATCHES "OFF")
-  add_library(costa::scalapack::scalapack ALIAS cosma::scalapack::scalapack)
+  add_library(costa::scalapack::scalapack ALIAS cosma::scalapack)
 endif ()
 
 FetchContent_MakeAvailable(costa)
