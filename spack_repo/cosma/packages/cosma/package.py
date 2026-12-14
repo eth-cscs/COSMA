@@ -107,11 +107,24 @@ class Cosma(CMakePackage):
     )
 
     # COSMA uses the 32-bit (LP64) BLAS interface, and pxgemm takes 32-bit integers
-    conflicts(
-        "^[virtuals=blas] +ilp64",
-        when="@2.9: ~cuda ~rocm",
-        msg="COSMA needs a BLAS with 32-bit integers (LP64)",
-    )
+    # (a variant on an anonymous virtual, "^[virtuals=blas] +ilp64", is not
+    # supported by the concretizer, so list the providers with an ilp64 variant)
+    for _blas in (
+        "acfl",
+        "amdblis",
+        "aocl-blas",
+        "armpl-gcc",
+        "blis",
+        "essl",
+        "intel-oneapi-mkl",
+        "nvpl-blas",
+        "openblas",
+    ):
+        conflicts(
+            f"^[virtuals=blas] {_blas}+ilp64",
+            when="@2.9: ~cuda ~rocm",
+            msg="COSMA needs a BLAS with 32-bit integers (LP64)",
+        )
 
     # adds COSMA_BLAS=SSL2; applies to 2.6.3-2.6.6 only. Later versions take SSL2
     # as COSMA_BLAS=CUSTOM with BLAS_LIBRARIES from the spec (FindBLAS).
