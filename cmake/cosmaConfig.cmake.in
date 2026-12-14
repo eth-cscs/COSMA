@@ -38,7 +38,7 @@ if(NOT TARGET cosma::cosma)
       endif()
 
       set(TILEMM_GPU_BACKEND "@COSMA_GPU_BACKEND@" CACHE STRING FORCE "")
-      find_dependency(Tiled-MM) # bundled
+      find_dependency(Tiled-MM)
 
       if (_cosma_static AND "@COSMA_WITH_NCCL@")
         find_dependency(NCCL)

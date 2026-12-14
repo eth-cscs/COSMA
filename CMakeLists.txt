@@ -241,7 +241,7 @@ if (COSMA_GPU_BACKEND MATCHES "CUDA|ROCM")
     Tiled-MM
     GIT_REPOSITORY https://github.com/eth-cscs/Tiled-MM.git
     GIT_TAG      0eb75179e670a04c649b50ae5e91bb71b43e4d06 # v2.3.2
-    FIND_PACKAGE_ARGS NAMES tiled-MM
+    FIND_PACKAGE_ARGS NAMES Tiled-MM
   )
   FetchContent_MakeAvailable(Tiled-MM)
 
@@ -278,10 +278,6 @@ if (COSMA_WITH_TESTS OR COSMA_WITH_APPS)
   )
   FetchContent_MakeAvailable(cxxopts)
 endif()
-
-if (NOT TARGET Tiled-MM::Tiled-MM)
-      message("Tiled-mm target not found")
-endif ()
 # preserve rpaths when installing and make the install folder relocatable
 # use `CMAKE_SKIP_INSTALL_RPATH` to skip this
 # https://spack.readthedocs.io/en/latest/workflows.html#write-the-cmake-build
