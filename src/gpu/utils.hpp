@@ -1,6 +1,6 @@
 #pragma once
 
-#include <cosma/gpu/gpu_runtime_api.hpp>
+#include "gpu/gpu_runtime_api.hpp"
 
 namespace cosma {
 namespace gpu {

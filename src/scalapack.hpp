@@ -1,6 +1,6 @@
 #pragma once
 
-#include <cosma/blacs.hpp>
+#include "blacs.hpp"
 
 #include <costa/grid2grid/scalapack_layout.hpp>
 

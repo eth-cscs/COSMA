@@ -6,17 +6,20 @@ with a drop-in replacement for ScaLAPACK's `p?gemm`.
 
 ## Layout
 
-- `src/cosma/`: the library. `multiply.cpp`, `strategy.cpp` and the
+- `src/`: the library. Public headers are in `src/includes/cosma/`
+  (`#include <cosma/multiply.hpp>`). Private ones sit next to the sources
+  (`#include "communicator.hpp"` in `src/`, `<communicator.hpp>` in tests,
+  miniapps, utils and benchmarks). `multiply.cpp`, `strategy.cpp` and the
   communicators implement the algorithm. `local_multiply.cpp` and `blas.cpp`
   do the local GEMM (host BLAS, or Tiled-MM on GPUs).
-- ScaLAPACK wrappers, all in `src/cosma/`:
+- ScaLAPACK wrappers, all in `src/` (headers in `src/includes/cosma/`):
   - `pxgemm.cpp` / `pxgemm.h` → `cosma_pxgemm`: overrides `p?gemm` / `p?gemm_`.
     Built only with `BUILD_SHARED_LIBS=ON`.
   - `prefixed_pxgemm.cpp` / `prefixed_pxgemm.h` → `cosma_prefixed_pxgemm`:
     `cosma_p?gemm` / `cosma_p?gemm_`, leaving ScaLAPACK untouched.
   - `cosma_pxgemm.cpp` → `cosma_pxgemm_cpp`: templated `cosma::pxgemm`, used
     by the tests to compare against the real ScaLAPACK.
-- `src/cosma/environment_variables.{hpp,cpp}`: every runtime `COSMA_*`
+- `src/environment_variables.cpp` (`src/includes/cosma/environment_variables.hpp`): every runtime `COSMA_*`
   environment variable, with its default. Document new ones there and in the
   README table.
 - `tests/`: GoogleTest tests (`test.*`), MPI ones use `libs/gtest_mpi`.
@@ -118,6 +121,14 @@ a `version(...)` entry with the tarball's sha256 in the spack recipe.
 
 - C++14, formatted with the repository's `.clang-format` (LLVM based,
   4-space indent). Format only the lines you change.
-- Public C headers (`*.h`) need `extern "C"` guards; both `*.h` and `*.hpp`
-  under `src/cosma` are installed.
+- Public C headers (`*.h`) need `extern "C"` guards.
+- Public headers live in `src/includes/cosma/` and are listed in a
+  target's `FILE_SET HEADERS` in `src/CMakeLists.txt`; only those are
+  installed: the include closure of
+  `multiply.hpp`/`cinterface.hpp` for `cosma`, `cosma_pxgemm.hpp`,
+  `pxgemm.h`, `prefixed_pxgemm.h`, and the generated `cosma/config.hpp`.
+  Every other header is private: in-tree code can include it, but an
+  installed header must not. Build options that change a public class
+  layout go into `config.hpp.in`, not into PUBLIC compile definitions.
+  Dependencies that no installed header needs are linked PRIVATE.
 - Commit subjects: short, imperative, no prefix required.

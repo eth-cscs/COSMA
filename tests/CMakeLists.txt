@@ -40,7 +40,7 @@ add_dependencies(tests test.finalize_hook)
 install(TARGETS test.finalize_hook DESTINATION "${CMAKE_INSTALL_BINDIR}")
 
 if(NOT COSMA_SCALAPACK MATCHES "OFF")
-    add_cosma_mpi_test(pdgemm 16 cosma_pxgemm_cpp)
+    add_cosma_mpi_test(pdgemm 16 cosma_pxgemm_cpp cosma)
 endif()
 
 add_cosma_mpi_test(multiply_using_layout 4 cosma)

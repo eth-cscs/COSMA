@@ -1,4 +1,4 @@
-#include <cosma/local_multiply.hpp>
+#include <local_multiply.hpp>
 
 #include <mpi.h>
 

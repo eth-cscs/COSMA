@@ -1,4 +1,4 @@
-#include <cosma/scalapack.hpp>
+#include "scalapack.hpp"
 
 costa::scalapack::ordering cosma::scalapack::rank_ordering(int ctxt, int P) {
     // check whether rank grid is row-major or col-major

@@ -1,4 +1,5 @@
 #pragma once
+#include <cosma/config.hpp>
 #include <vector>
 #include <cosma/pinned_buffers.hpp>
 #include <cosma/aligned_allocator.hpp>

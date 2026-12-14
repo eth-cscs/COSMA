@@ -1,11 +1,12 @@
 #include <cassert>
 #include <mpi.h>
 
-#include <cosma/blacs.hpp>
+#include "blacs.hpp"
 #include <cosma/multiply.hpp>
 #include <cosma/cosma_pxgemm.hpp>
-#include <cosma/profiler.hpp>
-#include <cosma/pxgemm_params.hpp>
+#include "pxgemm_internal.hpp"
+#include "profiler.hpp"
+#include "pxgemm_params.hpp"
 #include <cosma/environment_variables.hpp>
 
 #include <costa/grid2grid/ranks_reordering.hpp>

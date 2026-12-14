@@ -1,11 +1,11 @@
 #include <complex>
 
-#include <cosma/communicator.hpp>
-#include <cosma/one_sided_communicator.hpp>
-#include <cosma/two_sided_communicator.hpp>
+#include "communicator.hpp"
+#include "one_sided_communicator.hpp"
+#include "two_sided_communicator.hpp"
 
 #if defined(COSMA_HAVE_GPU) && defined(COSMA_WITH_NCCL)
-#include <cosma/gpu/nccl_utils.hpp>
+#include "gpu/nccl_utils.hpp"
 #endif
 
 namespace cosma {

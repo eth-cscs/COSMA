@@ -1,18 +1,19 @@
 #include <cosma/math_utils.hpp>
-#include <cosma/local_multiply.hpp>
+#include "communicator.hpp"
+#include "local_multiply.hpp"
 #include <cosma/multiply.hpp>
-#include <cosma/profiler.hpp>
+#include "profiler.hpp"
 #include <costa/grid2grid/ranks_reordering.hpp>
 #include <costa/grid2grid/transformer.hpp>
 
 #include <complex>
 
 #if defined(COSMA_HAVE_GPU) && defined(COSMA_WITH_NCCL)
-#include <cosma/gpu/nccl_utils.hpp>
+#include "gpu/nccl_utils.hpp"
 #endif
 
 #if defined(COSMA_HAVE_GPU) && defined(COSMA_WITH_GPU_AWARE_MPI)
-#include <cosma/gpu/gpu_aware_mpi_utils.hpp>
+#include "gpu/gpu_aware_mpi_utils.hpp"
 #endif
 
 namespace cosma {

@@ -1,7 +1,7 @@
-#include "cosma/context.hpp"
-#include <cosma/local_multiply.hpp>
-#include <cosma/profiler.hpp>
-#include <cosma/timer.hpp>
+#include <cosma/context.hpp>
+#include "local_multiply.hpp"
+#include "profiler.hpp"
+#include "timer.hpp"
 
 #ifdef COSMA_HAVE_GPU
 #include <Tiled-MM/tiled_mm.hpp>
@@ -13,7 +13,7 @@
 #endif
 
 #ifdef COSMA_WITH_BLAS
-#include <cosma/blas.hpp>
+#include "blas.hpp"
 #endif
 
 #include <chrono>

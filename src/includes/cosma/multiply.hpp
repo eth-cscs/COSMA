@@ -1,6 +1,5 @@
 #pragma once
 
-#include <cosma/communicator.hpp>
 #include <cosma/context.hpp>
 #include <cosma/interval.hpp>
 #include <cosma/matrix.hpp>

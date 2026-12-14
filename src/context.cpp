@@ -1,10 +1,10 @@
 #include <complex>
 #include <stdlib.h>
 
-#include "context.hpp"
-#include <cosma/communicator.hpp>
+#include <cosma/context.hpp>
+#include "communicator.hpp"
 #include <cosma/environment_variables.hpp>
-#include <cosma/profiler.hpp>
+#include "profiler.hpp"
 
 namespace cosma {
 #ifdef COSMA_HAVE_GPU

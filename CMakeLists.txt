@@ -263,13 +263,7 @@ endif()
 include(CMakePackageConfigHelpers)
 include(GNUInstallDirs)
 
-add_subdirectory(src/cosma)
-
-install(DIRECTORY "${cosma_SOURCE_DIR}/src/cosma"
-  DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}"
-  FILES_MATCHING
-  PATTERN "*.hpp"
-  PATTERN "*.h")
+add_subdirectory(src)
 
 write_basic_package_version_file(
   "${cosma_BINARY_DIR}/cosmaConfigVersion.cmake"

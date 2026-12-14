@@ -1,6 +1,6 @@
 #include <cosma/buffer.hpp>
 #include <cosma/context.hpp>
-#include <cosma/profiler.hpp>
+#include "profiler.hpp"
 #include <complex>
 
 #include <algorithm>
