@@ -3,6 +3,8 @@ if(NOT TARGET cosma::cosma)
     if(POLICY CMP0074)
         cmake_policy(SET CMP0074 NEW)
     endif()
+    # options of MKLConfig.cmake are set as normal variables
+    cmake_policy(SET CMP0077 NEW)
     include(CMakeFindDependencyMacro)
 
     # Bundled modules should be found first to prevent conflicts with similarly
@@ -74,21 +76,25 @@ if(NOT TARGET cosma::cosma)
     endif()
 
     if (NOT ${COSMA_SCALAPACK} MATCHES "OFF")
-        if (COSMA_SCALAPACK STREQUAL "MKL")
+        # the ScaLAPACK libraries cosma was built with, if given explicitly
+        if (NOT DEFINED SCALAPACK_LIBRARIES AND NOT "@SCALAPACK_LIBRARIES@" STREQUAL "")
+          set(SCALAPACK_LIBRARIES "@SCALAPACK_LIBRARIES@")
+        endif()
+        if (NOT SCALAPACK_LIBRARIES AND COSMA_SCALAPACK STREQUAL "MKL")
           # the oneMKL configuration cosma was built with, unless the caller chose one
-          if (NOT DEFINED MKL_INTERFACE)
-            set(MKL_INTERFACE "@MKL_INTERFACE@")
-          endif()
+          set(ENABLE_BLACS ON)
+          set(ENABLE_SCALAPACK ON)
+          set(MKL_INTERFACE lp64) # pxgemm takes 32-bit integers
           if (NOT DEFINED MKL_THREADING)
             set(MKL_THREADING "@MKL_THREADING@")
           endif()
           if (NOT DEFINED MKL_MPI)
             set(MKL_MPI "@MKL_MPI@")
           endif()
-        endif()
-        # the ScaLAPACK libraries cosma was built with, if given explicitly
-        if (NOT DEFINED SCALAPACK_LIBRARIES AND NOT "@SCALAPACK_LIBRARIES@" STREQUAL "")
-          set(SCALAPACK_LIBRARIES "@SCALAPACK_LIBRARIES@")
+          find_dependency(MKL CONFIG)
+        elseif (NOT SCALAPACK_LIBRARIES AND COSMA_SCALAPACK STREQUAL "NVPL")
+          find_dependency(nvpl_lapack CONFIG)
+          find_dependency(nvpl_scalapack CONFIG)
         endif()
         find_dependency(SCALAPACK)
     endif ()
