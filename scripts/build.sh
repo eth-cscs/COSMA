@@ -49,9 +49,7 @@
 #    `BLA_VENDOR`, which can also be given directly. For auto, CUSTOM and
 #    CRAY_LIBSCI all vendors are searched. CUDA and ROCM select the GPU back end.
 #
-# `COSMA_BLAS_INTERFACE` := 32bits|64bits (default: 32bits)
-#    Integer size of the BLAS interface. The ScaLAPACK interface is always
-#    32 bits (LP64); 64bits cannot be combined with COSMA_SCALAPACK=MKL|NVPL.
+#    The BLAS interface is always 32 bits (LP64).
 #
 # `COSMA_BLAS_THREADING` := openmp|sequential|thread|gnu-thread|intel-thread|tbb-thread (default: openmp)
 #    Threading model of the BLAS (and of the MKL/NVPL ScaLAPACK).
@@ -65,8 +63,8 @@
 #
 #    MKL, CRAY_LIBSCI and NVPL imply the BLAS of the same vendor. MKL uses
 #    oneMKL's MKLConfig.cmake; `MKL_THREADING` and `MKL_MPI` are passed on
-#    to it. pxgemm takes 32-bit integers: the LP64 ScaLAPACK of MKL and NVPL
-#    is always used, an ILP64 ScaLAPACK is not supported.
+#    to it. The LP64 ScaLAPACK of MKL and NVPL is always used, an ILP64
+#    ScaLAPACK is not supported.
 #
 # `SCALAPACK_LIBRARIES` := <list of libraries>
 #    Use these ScaLAPACK libraries instead of searching for them.

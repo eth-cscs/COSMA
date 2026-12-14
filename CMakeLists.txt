@@ -79,24 +79,16 @@ if(NOT COSMA_SCALAPACK IN_LIST COSMA_SCALAPACK_LIST)
   message(FATAL_ERROR "Invalid value for COSMA_SCALAPACK!")
 endif()
 
-# Threading model and integer size of the host BLAS (also used to select the
-# MKL and NVPL ScaLAPACK libraries).
+# Threading model of the host BLAS (also used to select the MKL and NVPL
+# ScaLAPACK libraries).
 set(COSMA_BLAS_THREADING "openmp" CACHE STRING "threading model of the BLAS library")
 set_property(CACHE COSMA_BLAS_THREADING PROPERTY STRINGS
   "sequential" "thread" "gnu-thread" "intel-thread" "tbb-thread" "openmp")
-set(COSMA_BLAS_INTERFACE "32bits" CACHE STRING
-  "integer size of the BLAS interface: 32bits or 64bits")
-set_property(CACHE COSMA_BLAS_INTERFACE PROPERTY STRINGS "32bits" "64bits")
-if(NOT COSMA_BLAS_INTERFACE MATCHES "^(32|64)bits$")
-  message(FATAL_ERROR "COSMA_BLAS_INTERFACE must be 32bits or 64bits")
-endif()
-# The ScaLAPACK of MKL and NVPL is always LP64 (pxgemm takes 32-bit integers)
-# and brings the LP64 BLAS of the vendor along: together with the ILP64 BLAS,
-# both define the same BLAS symbols in one process.
-if (COSMA_BLAS_INTERFACE STREQUAL "64bits" AND COSMA_SCALAPACK MATCHES "^(MKL|NVPL)$")
-  message(FATAL_ERROR "COSMA_BLAS_INTERFACE=64bits cannot be combined with "
-    "COSMA_SCALAPACK=${COSMA_SCALAPACK}: its ScaLAPACK is LP64 and links the "
-    "32-bit BLAS of the same vendor.")
+# The BLAS and ScaLAPACK interfaces are always 32-bit (LP64): COSMA calls
+# ?gemm with int, and pxgemm takes 32-bit integers.
+if (DEFINED COSMA_BLAS_INTERFACE AND NOT COSMA_BLAS_INTERFACE STREQUAL "32bits")
+  message(FATAL_ERROR "COSMA_BLAS_INTERFACE was removed: COSMA always uses "
+    "the 32-bit (LP64) BLAS interface.")
 endif()
 
 # ScaLAPACK from MKL, LibSci or NVPL implies the BLAS of the same vendor.
@@ -113,11 +105,7 @@ if (NOT COSMA_BLAS_VENDOR STREQUAL "OFF")
 
   if (NOT DEFINED BLA_VENDOR)
     if (COSMA_BLAS_VENDOR STREQUAL "MKL")
-      if (COSMA_BLAS_INTERFACE STREQUAL "64bits")
-        set(BLA_VENDOR "Intel10_64ilp")
-      else()
-        set(BLA_VENDOR "Intel10_64lp")
-      endif()
+      set(BLA_VENDOR "Intel10_64lp")
       if (COSMA_BLAS_THREADING STREQUAL "sequential")
         string(APPEND BLA_VENDOR "_seq")
       endif()
@@ -133,22 +121,17 @@ if (NOT COSMA_BLAS_VENDOR STREQUAL "OFF")
       set(BLA_VENDOR "NVPL")
     elseif (COSMA_BLAS_VENDOR STREQUAL "ARMPL")
       set(BLA_VENDOR "Arm")
-      if (COSMA_BLAS_INTERFACE STREQUAL "64bits")
-        string(APPEND BLA_VENDOR "_ilp64")
-      endif()
       if (NOT COSMA_BLAS_THREADING STREQUAL "sequential")
         string(APPEND BLA_VENDOR "_mp")
       endif()
     endif()
   endif()
 
-  if (NOT DEFINED BLA_SIZEOF_INTEGER)
-    if (COSMA_BLAS_INTERFACE STREQUAL "64bits")
-      set(BLA_SIZEOF_INTEGER 8)
-    else()
-      set(BLA_SIZEOF_INTEGER 4)
-    endif()
+  if (DEFINED BLA_SIZEOF_INTEGER AND NOT BLA_SIZEOF_INTEGER EQUAL 4)
+    message(FATAL_ERROR "BLA_SIZEOF_INTEGER=${BLA_SIZEOF_INTEGER}: COSMA needs "
+      "the 32-bit (LP64) BLAS interface")
   endif()
+  set(BLA_SIZEOF_INTEGER 4)
 
   if (NOT DEFINED BLA_THREAD)
     if (COSMA_BLAS_THREADING STREQUAL "sequential")
@@ -187,8 +170,7 @@ if (NOT SCALAPACK_LIBRARIES AND COSMA_SCALAPACK STREQUAL "MKL")
   # defaults of MKLConfig keep them, and nothing is written to the user's cache.
   set(ENABLE_BLACS ON)
   set(ENABLE_SCALAPACK ON)
-  # pxgemm takes 32-bit integers: always the LP64 ScaLAPACK, whatever
-  # COSMA_BLAS_INTERFACE is (it applies to the BLAS only)
+  # pxgemm takes 32-bit integers: always the LP64 ScaLAPACK
   if (DEFINED MKL_INTERFACE AND NOT MKL_INTERFACE STREQUAL "lp64")
     message(FATAL_ERROR "MKL_INTERFACE=${MKL_INTERFACE}: COSMA needs the lp64 "
       "interface of the MKL ScaLAPACK")

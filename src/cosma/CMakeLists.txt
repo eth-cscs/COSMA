@@ -61,7 +61,6 @@ target_compile_definitions(cosma PUBLIC
                               $<$<STREQUAL:${COSMA_GPU_BACKEND},CUDA>:COSMA_HAVE_GPU>
                               $<$<STREQUAL:${COSMA_GPU_BACKEND},ROCM>:COSMA_HAVE_GPU>
                               PRIVATE
-                              $<$<AND:$<STREQUAL:${COSMA_GPU_BACKEND},OFF>,$<STREQUAL:${COSMA_BLAS_INTERFACE},64bits>>:COSMA_BLAS_INT64>
                               $<$<BOOL:${COSMA_WITH_PROFILING}>:COSMA_WITH_PROFILING>)
 
 
