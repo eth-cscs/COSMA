@@ -1,5 +1,5 @@
 #include <cosma/mapper.hpp>
-#include <cosma/profiler.hpp>
+#include "profiler.hpp"
 
 namespace cosma {
 Mapper::Mapper(char label,

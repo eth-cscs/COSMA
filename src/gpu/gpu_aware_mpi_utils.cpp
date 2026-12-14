@@ -1,11 +1,11 @@
 #include <complex>
 #include <iostream>
 
-#include <cosma/communicator.hpp>
-#include <cosma/gpu/utils.hpp>
-#include <cosma/gpu/gpu_aware_mpi_utils.hpp>
-#include <cosma/mpi_mapper.hpp>
-#include <cosma/profiler.hpp>
+#include "communicator.hpp"
+#include "gpu/utils.hpp"
+#include "gpu/gpu_aware_mpi_utils.hpp"
+#include "mpi_mapper.hpp"
+#include "profiler.hpp"
 
 template <typename Scalar>
 void cosma::gpu::gpu_aware_mpi_copy(

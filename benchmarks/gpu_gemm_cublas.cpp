@@ -1,5 +1,5 @@
 #include <algorithm>
-#include <cosma/local_multiply.hpp>
+#include <local_multiply.hpp>
 
 #include <cublasXt.h>
 #include <cublasLt.h>

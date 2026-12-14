@@ -1,5 +1,5 @@
 #include <cosma/interval.hpp>
-#include <cosma/timer.hpp>
+#include <timer.hpp>
 
 #include <mpi.h>
 

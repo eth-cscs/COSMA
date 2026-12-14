@@ -1,5 +1,5 @@
 #include <cosma/layout.hpp>
-#include <cosma/profiler.hpp>
+#include "profiler.hpp"
 
 namespace cosma {
 Layout::Layout(Mapper* mapper):

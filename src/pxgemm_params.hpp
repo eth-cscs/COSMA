@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <vector>
 #include <stdexcept>
-#include <cosma/scalapack.hpp>
+#include "scalapack.hpp"
 
 namespace cosma {
 template <typename T>

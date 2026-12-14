@@ -1,4 +1,4 @@
-#include <cosma/blas.hpp>
+#include "blas.hpp"
 
 // The file is not needed if GPU is used
 #ifdef COSMA_WITH_BLAS

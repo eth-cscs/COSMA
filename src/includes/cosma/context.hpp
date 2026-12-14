@@ -1,4 +1,5 @@
 #pragma once
+#include <cosma/config.hpp>
 #include <cosma/memory_pool.hpp>
 #include <cosma/strategy.hpp>
 #include <iostream>

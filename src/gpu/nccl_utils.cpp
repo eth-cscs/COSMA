@@ -1,10 +1,10 @@
 #include <iostream>
 
-#include <cosma/communicator.hpp>
-#include <cosma/gpu/utils.hpp>
-#include <cosma/gpu/nccl_utils.hpp>
-#include <cosma/gpu/nccl_mapper.hpp>
-#include <cosma/profiler.hpp>
+#include "communicator.hpp"
+#include "gpu/utils.hpp"
+#include "gpu/nccl_utils.hpp"
+#include "gpu/nccl_mapper.hpp"
+#include "profiler.hpp"
 
 void cosma::gpu::free_nccl_comm(ncclComm_t nccl_comm) {
     auto status = ncclCommDestroy(nccl_comm);

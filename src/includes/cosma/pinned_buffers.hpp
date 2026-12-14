@@ -1,5 +1,7 @@
-#ifdef COSMA_HAVE_GPU
 #pragma once
+#include <cosma/config.hpp>
+
+#ifdef COSMA_HAVE_GPU
 #include <unordered_map>
 #include <complex>
 
