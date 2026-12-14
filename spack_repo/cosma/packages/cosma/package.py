@@ -106,11 +106,11 @@ class Cosma(CMakePackage):
         msg="COSMA needs OpenBLAS without symbol suffix",
     )
 
-    # the ScaLAPACK wrappers of COSMA (pxgemm) take 32-bit integers
+    # COSMA uses the 32-bit (LP64) BLAS interface, and pxgemm takes 32-bit integers
     conflicts(
-        "+scalapack",
-        when="+ilp64",
-        msg="COSMA's ScaLAPACK wrappers need the LP64 (32-bit integer) MKL ScaLAPACK",
+        "^[virtuals=blas] +ilp64",
+        when="@2.9: ~cuda ~rocm",
+        msg="COSMA needs a BLAS with 32-bit integers (LP64)",
     )
 
     # adds COSMA_BLAS=SSL2; applies to 2.6.3-2.6.6 only. Later versions take SSL2
@@ -195,13 +195,6 @@ class Cosma(CMakePackage):
             # BLAS linked implicitly by Cray compiler wrappers) lets it search.
             if blas.libs.libraries:
                 args.append(self.define("BLAS_LIBRARIES", blas.libs.libraries))
-            # Providers with 64-bit integers have an ilp64 variant (MKL,
-            # OpenBLAS, BLIS/AOCL, ArmPL, NVPL, ESSL); others are 32-bit only.
-            args.append(
-                self.define(
-                    "COSMA_BLAS_INTERFACE", "64bits" if blas.satisfies("+ilp64") else "32bits"
-                )
-            )
 
         if self.spec.satisfies("@2.9: +scalapack"):
             # Pass the libraries of the spec; COSMA then skips its own search.

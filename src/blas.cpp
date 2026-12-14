@@ -1,16 +1,11 @@
 #include "blas.hpp"
 
-#include <cstdint>
-
 // The file is not needed if GPU is used
 #ifdef COSMA_WITH_BLAS
 
 namespace {
-#ifdef COSMA_BLAS_INT64
-using blas_int = std::int64_t;
-#else
+// COSMA uses the 32-bit (LP64) BLAS interface.
 using blas_int = int;
-#endif
 } // namespace
 
 // Fortran BLAS interface.

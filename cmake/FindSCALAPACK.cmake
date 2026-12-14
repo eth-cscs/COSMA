@@ -26,8 +26,7 @@ elseif(COSMA_SCALAPACK STREQUAL "MKL")
       "ENABLE_SCALAPACK=ON and ENABLE_BLACS=ON before ScaLAPACK.")
   endif()
 elseif(COSMA_SCALAPACK STREQUAL "NVPL")
-  # pxgemm takes 32-bit integers: always the LP64 ScaLAPACK, whatever
-  # COSMA_BLAS_INTERFACE is (it applies to the BLAS only)
+  # pxgemm takes 32-bit integers: always the LP64 ScaLAPACK
   set(_nvpl_int "_lp64")
   if(COSMA_BLAS_THREADING STREQUAL "sequential")
     set(_nvpl_thread "_seq")
