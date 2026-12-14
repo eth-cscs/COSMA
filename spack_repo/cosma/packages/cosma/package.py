@@ -109,7 +109,7 @@ class Cosma(CMakePackage):
     # the ScaLAPACK wrappers of COSMA (pxgemm) take 32-bit integers
     conflicts(
         "+scalapack",
-        when="^[virtuals=scalapack] intel-oneapi-mkl+ilp64",
+        when="+ilp64",
         msg="COSMA's ScaLAPACK wrappers need the LP64 (32-bit integer) MKL ScaLAPACK",
     )
 

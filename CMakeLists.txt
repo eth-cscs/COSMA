@@ -90,6 +90,14 @@ set_property(CACHE COSMA_BLAS_INTERFACE PROPERTY STRINGS "32bits" "64bits")
 if(NOT COSMA_BLAS_INTERFACE MATCHES "^(32|64)bits$")
   message(FATAL_ERROR "COSMA_BLAS_INTERFACE must be 32bits or 64bits")
 endif()
+# The ScaLAPACK of MKL and NVPL is always LP64 (pxgemm takes 32-bit integers)
+# and brings the LP64 BLAS of the vendor along: together with the ILP64 BLAS,
+# both define the same BLAS symbols in one process.
+if (COSMA_BLAS_INTERFACE STREQUAL "64bits" AND COSMA_SCALAPACK MATCHES "^(MKL|NVPL)$")
+  message(FATAL_ERROR "COSMA_BLAS_INTERFACE=64bits cannot be combined with "
+    "COSMA_SCALAPACK=${COSMA_SCALAPACK}: its ScaLAPACK is LP64 and links the "
+    "32-bit BLAS of the same vendor.")
+endif()
 
 # ScaLAPACK from MKL, LibSci or NVPL implies the BLAS of the same vendor.
 if (COSMA_GPU_BACKEND STREQUAL "OFF" AND COSMA_SCALAPACK MATCHES "^(MKL|CRAY_LIBSCI|NVPL)$")
@@ -170,6 +178,52 @@ if (NOT COSMA_BLAS_VENDOR STREQUAL "OFF")
   message(STATUS "COSMA BLAS (BLA_VENDOR=${BLA_VENDOR}): ${BLAS_LIBRARIES}")
 endif()
 
+# ScaLAPACK of MKL and NVPL: the vendors' CMake packages, found here and in
+# cosmaConfig.cmake; FindSCALAPACK only checks for their targets. Not searched
+# for if the libraries are given explicitly (-DSCALAPACK_LIBRARIES).
+if (NOT SCALAPACK_LIBRARIES AND COSMA_SCALAPACK STREQUAL "MKL")
+  # oneMKL's MKLConfig.cmake (MKL_DIR, MKL_ROOT or env MKLROOT). Its options
+  # are set as normal variables: with CMP0077 NEW, option() and the cache
+  # defaults of MKLConfig keep them, and nothing is written to the user's cache.
+  set(ENABLE_BLACS ON)
+  set(ENABLE_SCALAPACK ON)
+  # pxgemm takes 32-bit integers: always the LP64 ScaLAPACK, whatever
+  # COSMA_BLAS_INTERFACE is (it applies to the BLAS only)
+  if (DEFINED MKL_INTERFACE AND NOT MKL_INTERFACE STREQUAL "lp64")
+    message(FATAL_ERROR "MKL_INTERFACE=${MKL_INTERFACE}: COSMA needs the lp64 "
+      "interface of the MKL ScaLAPACK")
+  endif()
+  set(MKL_INTERFACE lp64)
+  if (NOT DEFINED MKL_THREADING)
+    if (COSMA_BLAS_THREADING STREQUAL "sequential")
+      set(MKL_THREADING sequential)
+    elseif (COSMA_BLAS_THREADING STREQUAL "tbb-thread")
+      set(MKL_THREADING tbb_thread)
+    elseif (COSMA_BLAS_THREADING STREQUAL "intel-thread"
+            OR CMAKE_CXX_COMPILER_ID MATCHES "Intel")
+      set(MKL_THREADING intel_thread)
+    else()
+      # openmp, thread, gnu-thread: same threading layer as FindBLAS picks
+      set(MKL_THREADING gnu_thread)
+    endif()
+  endif()
+  if (NOT DEFINED MKL_MPI)
+    if (MPI_CXX_LIBRARY_VERSION_STRING MATCHES "Open MPI")
+      set(MKL_MPI openmpi)
+    elseif (MPI_CXX_LIBRARY_VERSION_STRING MATCHES "MPICH|MVAPICH|CRAY MPICH")
+      set(MKL_MPI mpich)
+    else()
+      set(MKL_MPI intelmpi)
+    endif()
+  endif()
+  # CONFIG: do not pick up a FindMKL.cmake from CMAKE_MODULE_PATH
+  find_package(MKL CONFIG REQUIRED)
+elseif (NOT SCALAPACK_LIBRARIES AND COSMA_SCALAPACK STREQUAL "NVPL")
+  # BLAS comes from FindBLAS (BLA_VENDOR=NVPL)
+  find_package(nvpl_lapack CONFIG REQUIRED)
+  find_package(nvpl_scalapack CONFIG REQUIRED)
+endif()
+
 if (NOT COSMA_SCALAPACK MATCHES "OFF")
   find_package(SCALAPACK REQUIRED)
 endif ()
@@ -187,7 +241,13 @@ FetchContent_Declare(
 # the joy of fetch_content. if we build costa and cosma together
 # fetch_content will pick up the FindSCALAPACK from cosma NOT costa.
 if (NOT TARGET costa::scalapack::scalapack AND NOT COSMA_SCALAPACK MATCHES "OFF")
-  add_library(costa::scalapack::scalapack ALIAS cosma::scalapack)
+  # an alias cannot point to another alias
+  get_target_property(_cosma_scalapack cosma::scalapack ALIASED_TARGET)
+  if (NOT _cosma_scalapack)
+    set(_cosma_scalapack cosma::scalapack)
+  endif()
+  add_library(costa::scalapack::scalapack ALIAS ${_cosma_scalapack})
+  unset(_cosma_scalapack)
 endif ()
 
 FetchContent_MakeAvailable(costa)

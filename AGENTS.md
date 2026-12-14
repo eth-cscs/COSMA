@@ -52,8 +52,10 @@ cmake --build build -j
   (`32bits|64bits`) and `COSMA_BLAS_THREADING` select integer size and
   threading.
 - `COSMA_SCALAPACK`: `OFF|MKL|CRAY_LIBSCI|NVPL|CUSTOM`. MKL uses oneMKL's
-  `MKLConfig.cmake` (`MKL_INTERFACE`, `MKL_THREADING`, `MKL_MPI` are passed
-  on). pxgemm takes 32-bit integers: an ILP64 ScaLAPACK is not supported.
+  `MKLConfig.cmake` (`MKL_THREADING`, `MKL_MPI` are passed on). pxgemm takes
+  32-bit integers: the LP64 ScaLAPACK of MKL/NVPL is always used, and
+  `COSMA_BLAS_INTERFACE=64bits` is refused with `COSMA_SCALAPACK=MKL|NVPL`;
+  an ILP64 ScaLAPACK is not supported.
 - `-DBLAS_LIBRARIES=...` / `-DSCALAPACK_LIBRARIES=...` skip the search; the
   installed `cosmaConfig.cmake` hands them on to consumers.
 
