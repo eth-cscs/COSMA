@@ -44,12 +44,12 @@ target_link_libraries(cosma PUBLIC
   costa::costa
   $<TARGET_NAME_IF_EXISTS:roc::rccl>
   $<TARGET_NAME_IF_EXISTS:cosma::nccl>
-  $<$<STREQUAL:${COSMA_GPU_BACKEND},OFF>:cosma::BLAS::blas>
+  $<$<STREQUAL:${COSMA_GPU_BACKEND},OFF>:cosma::blas>
   $<TARGET_NAME_IF_EXISTS:Tiled-MM::Tiled-MM>
   $<$<STREQUAL:${COSMA_GPU_BACKEND},CUDA>:Tiled-MM::Tiled-MM>
   $<$<STREQUAL:${COSMA_GPU_BACKEND},ROCM>:Tiled-MM::Tiled-MM>
   $<$<BOOL:${COSMA_WITH_PROFILING}>:semiprof::semiprof>
-  $<$<BOOL:${COSMA_SCALAPACK}>:cosma::scalapack::scalapack>)
+  $<$<BOOL:${COSMA_SCALAPACK}>:cosma::scalapack>)
 
 target_compile_definitions(cosma PUBLIC
                               $<$<BOOL:${COSMA_WITH_NCCL}>:COSMA_WITH_NCCL>
@@ -57,9 +57,7 @@ target_compile_definitions(cosma PUBLIC
                               $<$<BOOL:${COSMA_WITH_GPU_AWARE_MPI}>:COSMA_WITH_GPU_AWARE_MPI>
                               $<$<BOOL:${COSMA_WITH_NCCL}>:COSMA_WITH_NCCL>
                               $<$<BOOL:${COSMA_WITH_RCCL}>:COSMA_WITH_NCCL>
-                              $<$<STREQUAL:${COSMA_BLAS_VENDOR},MKL>:COSMA_WITH_MKL_BLAS>
-                              $<$<STREQUAL:${COSMA_BLAS_VENDOR},BLIS>:COSMA_WITH_BLIS_BLAS>
-                              $<$<NOT:$<IN_LIST:${COSMA_BLAS_VENDOR},MKL;BLIS;OFF>>:COSMA_WITH_BLAS>
+                              $<$<STREQUAL:${COSMA_GPU_BACKEND},OFF>:COSMA_WITH_BLAS>
                               $<$<STREQUAL:${COSMA_GPU_BACKEND},CUDA>:COSMA_HAVE_GPU>
                               $<$<STREQUAL:${COSMA_GPU_BACKEND},ROCM>:COSMA_HAVE_GPU>
                               PRIVATE

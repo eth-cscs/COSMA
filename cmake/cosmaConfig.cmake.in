@@ -3,6 +3,8 @@ if(NOT TARGET cosma::cosma)
     if(POLICY CMP0074)
         cmake_policy(SET CMP0074 NEW)
     endif()
+    # options of MKLConfig.cmake are set as normal variables
+    cmake_policy(SET CMP0077 NEW)
     include(CMakeFindDependencyMacro)
 
     # Bundled modules should be found first to prevent conflicts with similarly
@@ -27,7 +29,7 @@ if(NOT TARGET cosma::cosma)
       endif()
 
       set(TILEMM_GPU_BACKEND "@COSMA_GPU_BACKEND@" CACHE STRING FORCE "")
-      find_dependency(Tiled-MM) # bundled
+      find_dependency(Tiled-MM)
 
       if ("@COSMA_WITH_NCCL@")
         find_dependency(NCCL)
@@ -38,11 +40,59 @@ if(NOT TARGET cosma::cosma)
       endif()
     endif ()
 
-    if (NOT @COSMA_BLAS_VENDOR@ MATCHES "OFF")
-      find_dependency(Blas)
+    if ("@COSMA_GPU_BACKEND@" STREQUAL "OFF")
+      # search for the BLAS cosma was built with, unless the caller chose one
+      if (NOT DEFINED BLA_VENDOR AND NOT "@BLA_VENDOR@" STREQUAL "")
+        set(BLA_VENDOR "@BLA_VENDOR@")
+      endif()
+      set(BLA_SIZEOF_INTEGER 4) # COSMA uses the 32-bit BLAS interface
+      if (NOT DEFINED BLA_THREAD)
+        set(BLA_THREAD "@BLA_THREAD@")
+      endif()
+      if (NOT "@COSMA_BLAS_THREADING@" STREQUAL "sequential")
+        find_dependency(OpenMP)
+      endif()
+      # cosma::blas, not BLAS::BLAS: the caller's own BLAS::BLAS is left alone
+      if (NOT TARGET cosma::blas)
+        if (NOT "@COSMA_BLAS_LIBRARIES@" STREQUAL "")
+          # cosma was built with explicit BLAS libraries: use the same ones
+          add_library(cosma::blas INTERFACE IMPORTED)
+          set_target_properties(cosma::blas PROPERTIES
+            INTERFACE_LINK_LIBRARIES "@COSMA_BLAS_LIBRARIES@")
+          if (NOT "@COSMA_BLAS_LINKER_FLAGS@" STREQUAL "")
+            set_target_properties(cosma::blas PROPERTIES
+              INTERFACE_LINK_OPTIONS "@COSMA_BLAS_LINKER_FLAGS@")
+          endif()
+        else()
+          find_dependency(BLAS)
+          add_library(cosma::blas INTERFACE IMPORTED)
+          set_target_properties(cosma::blas PROPERTIES
+            INTERFACE_LINK_LIBRARIES BLAS::BLAS)
+        endif()
+      endif()
     endif()
 
     if (NOT ${COSMA_SCALAPACK} MATCHES "OFF")
+        # the ScaLAPACK libraries cosma was built with, if given explicitly
+        if (NOT DEFINED SCALAPACK_LIBRARIES AND NOT "@SCALAPACK_LIBRARIES@" STREQUAL "")
+          set(SCALAPACK_LIBRARIES "@SCALAPACK_LIBRARIES@")
+        endif()
+        if (NOT SCALAPACK_LIBRARIES AND COSMA_SCALAPACK STREQUAL "MKL")
+          # the oneMKL configuration cosma was built with, unless the caller chose one
+          set(ENABLE_BLACS ON)
+          set(ENABLE_SCALAPACK ON)
+          set(MKL_INTERFACE lp64) # pxgemm takes 32-bit integers
+          if (NOT DEFINED MKL_THREADING)
+            set(MKL_THREADING "@MKL_THREADING@")
+          endif()
+          if (NOT DEFINED MKL_MPI)
+            set(MKL_MPI "@MKL_MPI@")
+          endif()
+          find_dependency(MKL CONFIG)
+        elseif (NOT SCALAPACK_LIBRARIES AND COSMA_SCALAPACK STREQUAL "NVPL")
+          find_dependency(nvpl_lapack CONFIG)
+          find_dependency(nvpl_scalapack CONFIG)
+        endif()
         find_dependency(SCALAPACK)
     endif ()
 
