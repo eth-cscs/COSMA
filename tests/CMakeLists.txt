@@ -31,7 +31,9 @@ install(TARGETS test.mapper DESTINATION "${CMAKE_INSTALL_BINDIR}")
 
 # Standalone main: the check runs during MPI_Finalize, after gtest has finished.
 add_executable(test.finalize_hook finalize_hook.cpp)
-target_link_libraries(test.finalize_hook PRIVATE cosma)
+# uses the private context_impl.hpp, which includes Tiled-MM
+target_link_libraries(test.finalize_hook PRIVATE cosma
+  $<$<NOT:$<STREQUAL:${COSMA_GPU_BACKEND},OFF>>:Tiled-MM::Tiled-MM>)
 add_test(NAME test.finalize_hook
          WORKING_DIRECTORY ${EXECUTABLE_OUTPUT_PATH}
          COMMAND ${MPIEXEC} ${MPIEXEC_NUMPROC_FLAG} 4
@@ -40,7 +42,7 @@ add_dependencies(tests test.finalize_hook)
 install(TARGETS test.finalize_hook DESTINATION "${CMAKE_INSTALL_BINDIR}")
 
 if(NOT COSMA_SCALAPACK MATCHES "OFF")
-    add_cosma_mpi_test(pdgemm 16 cosma_pxgemm_cpp)
+    add_cosma_mpi_test(pdgemm 16 cosma_pxgemm_cpp cosma)
 endif()
 
 add_cosma_mpi_test(multiply_using_layout 4 cosma)
