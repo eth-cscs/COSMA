@@ -6,7 +6,6 @@
 #include <cosma/cosma_pxgemm.hpp>
 #include "pxgemm_internal.hpp"
 #include "profiler.hpp"
-#include "pxgemm_params.hpp"
 #include <cosma/environment_variables.hpp>
 
 #include <costa/grid2grid/ranks_reordering.hpp>
