@@ -5,8 +5,6 @@
 #include <unordered_map>
 #include <complex>
 
-#include <Tiled-MM/util.hpp>
-
 // container of pinned buffers
 template <typename T>
 struct pinned_buffers {

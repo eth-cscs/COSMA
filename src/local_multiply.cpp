@@ -1,4 +1,4 @@
-#include <cosma/context.hpp>
+#include "context_impl.hpp"
 #include "local_multiply.hpp"
 #include "profiler.hpp"
 #include "timer.hpp"
@@ -6,10 +6,6 @@
 #ifdef COSMA_HAVE_GPU
 #include <Tiled-MM/tiled_mm.hpp>
 #include <Tiled-MM/util.hpp>
-
-#ifdef COSMA_USE_UNIFIED_MEMORY
-#include <Tiled-MM/gpu_blas_api.hpp>
-#endif
 #endif
 
 #ifdef COSMA_WITH_BLAS
@@ -26,143 +22,6 @@ namespace cosma {
 
 using clock_t = std::chrono::high_resolution_clock;
 using ms_t = std::chrono::milliseconds;
-
-#ifdef COSMA_USE_UNIFIED_MEMORY
-using zfloat = std::complex<float>;
-using zdouble = std::complex<double>;
-
-int get_first(char trans, int m, int n) { return trans == 'N' ? m : n; }
-
-int get_second(char trans, int m, int n) { return trans == 'N' ? n : m; }
-
-gpu::blas_api::OperationType get_blas_operation(char trans) {
-    gpu::blas_api::OperationType op =
-        trans == 'T'
-            ? gpu::blas_api::operation::Transpose
-            : (trans == 'C' ? gpu::blas_api::operation::ConjugateTranspose
-                            : gpu::blas_api::operation::None);
-    return op;
-}
-
-gpu::blas_api::StatusType cublas_gemm_wrapper(gpu::blas_api::HandleType handle,
-                                              char trans_a,
-                                              char trans_b,
-                                              int m,
-                                              int n,
-                                              int k,
-                                              const float *alpha,
-                                              const float *a,
-                                              const float *b,
-                                              const float *beta,
-                                              float *c,
-                                              int lld_c) {
-    gpu::blas_api::OperationType op_a = get_blas_operation(trans_a);
-    gpu::blas_api::OperationType op_b = get_blas_operation(trans_b);
-
-    int ld_a = get_first(trans_a, m, k);
-    int ld_b = get_first(trans_b, k, n);
-
-    return gpu::blas_api::sgemm(
-        handle, op_a, op_b, m, n, k, alpha, a, ld_a, b, ld_b, beta, c, lld_c);
-}
-
-gpu::blas_api::StatusType cublas_gemm_wrapper(gpu::blas_api::HandleType handle,
-                                              char trans_a,
-                                              char trans_b,
-                                              int m,
-                                              int n,
-                                              int k,
-                                              const double *alpha,
-                                              const double *a,
-                                              const double *b,
-                                              const double *beta,
-                                              double *c,
-                                              int lld_c) {
-    gpu::blas_api::OperationType op_a = get_blas_operation(trans_a);
-    gpu::blas_api::OperationType op_b = get_blas_operation(trans_b);
-
-    int ld_a = get_first(trans_a, m, k);
-    int ld_b = get_first(trans_b, k, n);
-
-    return gpu::blas_api::dgemm(
-        handle, op_a, op_b, m, n, k, alpha, a, ld_a, b, ld_b, beta, c, lld_c);
-}
-
-// Note: Converting from std::complex to cuComplex and cuDoubleComple
-//       works because they are binary compatible.
-//
-//       http://icl.cs.utk.edu/magma/forum/viewtopic.php?f=2&t=902
-//
-gpu::blas_api::StatusType cublas_gemm_wrapper(gpu::blas_api::HandleType handle,
-                                              char trans_a,
-                                              char trans_b,
-                                              int m,
-                                              int n,
-                                              int k,
-                                              const zfloat *alpha,
-                                              const zfloat *a,
-                                              const zfloat *b,
-                                              const zfloat *beta,
-                                              zfloat *c,
-                                              int lld_c) {
-    gpu::blas_api::OperationType op_a = get_blas_operation(trans_a);
-    gpu::blas_api::OperationType op_b = get_blas_operation(trans_b);
-
-    int ld_a = get_first(trans_a, m, k);
-    int ld_b = get_first(trans_b, k, n);
-
-    return gpu::blas_api::cgemm(
-        handle,
-        op_a,
-        op_b,
-        m,
-        n,
-        k,
-        reinterpret_cast<const gpu::blas_api::ComplexFloatType *>(alpha),
-        reinterpret_cast<const gpu::blas_api::ComplexFloatType *>(a),
-        ld_a,
-        reinterpret_cast<const gpu::blas_api::ComplexFloatType *>(b),
-        ld_b,
-        reinterpret_cast<const gpu::blas_api::ComplexFloatType *>(beta),
-        reinterpret_cast<gpu::blas_api::ComplexFloatType *>(c),
-        lld_c);
-}
-
-gpu::blas_api::StatusType cublas_gemm_wrapper(gpu::blas_api::HandleType handle,
-                                              char trans_a,
-                                              char trans_b,
-                                              int m,
-                                              int n,
-                                              int k,
-                                              const zdouble *alpha,
-                                              const zdouble *a,
-                                              const zdouble *b,
-                                              const zdouble *beta,
-                                              zdouble *c,
-                                              int lld_c) {
-    gpu::blas_api::OperationType op_a = get_blas_operation(trans_a);
-    gpu::blas_api::OperationType op_b = get_blas_operation(trans_b);
-
-    int ld_a = get_first(trans_a, m, k);
-    int ld_b = get_first(trans_b, k, n);
-
-    return gpu::blas_api::zgemm(
-        handle,
-        op_a,
-        op_b,
-        m,
-        n,
-        k,
-        reinterpret_cast<const gpu::blas_api::ComplexDoubleType *>(alpha),
-        reinterpret_cast<const gpu::blas_api::ComplexDoubleType *>(a),
-        ld_a,
-        reinterpret_cast<const gpu::blas_api::ComplexDoubleType *>(b),
-        ld_b,
-        reinterpret_cast<const gpu::blas_api::ComplexDoubleType *>(beta),
-        reinterpret_cast<gpu::blas_api::ComplexDoubleType *>(c),
-        lld_c);
-}
-#endif
 
 template <typename Scalar>
 void print_matrix(int m, int n, Scalar *A, char label) {
@@ -313,57 +172,29 @@ void local_multiply(cosma_context<Scalar> *ctx,
 #endif
 
 #ifdef COSMA_HAVE_GPU
-#ifdef COSMA_USE_UNIFIED_MEMORY
-    if (ctx.unified_memory()) {
-        PE(multiply_computation_gemm);
-        auto status = cublas_gemm_wrapper(
-            ctx->get_gpu_context()->get_gpu_context().get_blas_handle(0),
-            'N',
-            'N',
-            m,
-            n,
-            k,
-            &alpha,
-            matrixA,
-            matrixB,
-            &beta,
-            matrixC,
-            m);
-
-        gpu::check_blas_status(status);
-        // we need explicit synchronization over the stream to trigger the copy
-        // back to CPU memory
-        hipStreamSynchronize(
-            ctx->get_gpu_context()->get_gpu_context().get_stream(0));
-        PL();
-    } else {
-#endif // COSMA_USE_UNIFIED_MEMORY
-        PE(multiply_computation_pinning);
-        if (ctx->pin_host_buffers) {
-            ctx->get_memory_pool().pin(matrixA, m * k);
-            ctx->get_memory_pool().pin(matrixB, k * n);
-            // if (copy_c_back || std::abs(beta) > 0) {
-            ctx->get_memory_pool().pin(matrixC, m * n);
-            // }
-        }
-        PL();
-
-        PE(multiply_computation_gemm);
-        local_multiply(ctx->get_gpu_context(),
-                       matrixA,
-                       matrixB,
-                       matrixC,
-                       m,
-                       n,
-                       k,
-                       alpha,
-                       beta,
-                       false,
-                       copy_c_back);
-        PL();
-#ifdef COSMA_USE_UNIFIED_MEMORY
+    PE(multiply_computation_pinning);
+    if (ctx->pin_host_buffers) {
+        ctx->internal().mem_pool.pin(matrixA, m * k);
+        ctx->internal().mem_pool.pin(matrixB, k * n);
+        // if (copy_c_back || std::abs(beta) > 0) {
+        ctx->internal().mem_pool.pin(matrixC, m * n);
+        // }
     }
-#endif
+    PL();
+
+    PE(multiply_computation_gemm);
+    local_multiply(ctx->internal().gpu_ctx.get(),
+                   matrixA,
+                   matrixB,
+                   matrixC,
+                   m,
+                   n,
+                   k,
+                   alpha,
+                   beta,
+                   false,
+                   copy_c_back);
+    PL();
 
 #else
     PE(multiply_computation_gemm);

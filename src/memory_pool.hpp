@@ -1,8 +1,8 @@
 #pragma once
 #include <cosma/config.hpp>
 #include <vector>
-#include <cosma/pinned_buffers.hpp>
-#include <cosma/aligned_allocator.hpp>
+#include "pinned_buffers.hpp"
+#include "aligned_allocator.hpp"
 
 #ifdef COSMA_HAVE_GPU
 #include <Tiled-MM/device_vector.hpp>

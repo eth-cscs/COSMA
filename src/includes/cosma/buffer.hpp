@@ -6,10 +6,6 @@
 #include <cosma/strategy.hpp>
 #include <cosma/context.hpp>
 
-#ifdef COSMA_HAVE_GPU
-#include <Tiled-MM/util.hpp>
-#endif
-
 #include <vector>
 
 /*

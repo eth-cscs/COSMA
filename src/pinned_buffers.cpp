@@ -1,5 +1,9 @@
 #include <complex>
-#include <cosma/pinned_buffers.hpp>
+#include "pinned_buffers.hpp"
+
+#ifdef COSMA_HAVE_GPU
+#include <Tiled-MM/util.hpp>
+#endif
 
 // container of pinned buffers
 template <typename T>

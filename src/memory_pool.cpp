@@ -1,6 +1,6 @@
 #include <cassert>
 #include <complex>
-#include <cosma/memory_pool.hpp>
+#include "memory_pool.hpp"
 #include <iostream>
 #include <mpi.h>
 

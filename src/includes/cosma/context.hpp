@@ -1,25 +1,17 @@
 #pragma once
-#include <cosma/config.hpp>
-#include <cosma/memory_pool.hpp>
-#include <cosma/strategy.hpp>
-#include <iostream>
+#include <cstddef>
 #include <memory>
 
-#include <mpi.h>
-
-#ifdef COSMA_HAVE_GPU
-#include <Tiled-MM/device_stream.hpp>
-#include <Tiled-MM/tiled_mm.hpp>
-#endif
-
 namespace cosma {
-
-// forward-declaration
-class communicator;
 
 template <typename Scalar>
 class cosma_context {
   public:
+    // The implementation: the memory pool, the GPU handles and the cached
+    // communicator. Defined in the private header context_impl.hpp, so that
+    // the layout of this class does not depend on the build options.
+    struct impl;
+
     cosma_context();
     cosma_context(size_t cpu_mem_limit,
                   int streams,
@@ -28,50 +20,25 @@ class cosma_context {
                   int tile_k);
     ~cosma_context();
 
-    void register_state(MPI_Comm comm, const Strategy strategy);
+    cosma_context(const cosma_context &) = delete;
+    cosma_context &operator=(const cosma_context &) = delete;
 
-    memory_pool<Scalar> &get_memory_pool();
-#ifdef COSMA_HAVE_GPU
-    gpu::mm_handle<Scalar> *get_gpu_context();
-#endif
-
-    cosma::communicator *get_cosma_comm();
-
-    long long get_cpu_memory_limit();
+    long long get_cpu_memory_limit() const;
 
     void turn_on_output();
 
-    bool unified_memory();
-
+    // run-time options, initialized from the COSMA_* environment variables
     bool adapt_to_scalapack_strategy = true;
 
     bool overlap_comm_and_comp = false;
 
     bool pin_host_buffers = true;
 
-#if defined(COSMA_WITH_GPU_AWARE_MPI) || defined(COSMA_WITH_NCCL)
-    gpu::device_stream gpu_stream;
-#endif
+    // for COSMA itself: needs context_impl.hpp
+    impl &internal();
 
   private:
-    long long cpu_memory_limit = std::numeric_limits<long long>::max();
-    memory_pool<Scalar> memory_pool_;
-#ifdef COSMA_HAVE_GPU
-    std::unique_ptr<gpu::mm_handle<Scalar>> gpu_ctx_;
-    // gpu::mm_handle<Scalar> gpu_ctx_;
-#endif
-    bool output = false;
-    bool use_unified_memory_ = false;
-    Strategy prev_strategy;
-    std::unique_ptr<cosma::communicator> prev_cosma_comm;
-
-    // Runs during MPI_Finalize, the last point where the cached
-    // communicator can still be freed.
-    static int finalize_delete_fn(MPI_Comm, int, void *attr_val, void *);
-
-    int finalize_keyval_ = MPI_KEYVAL_INVALID;
-
-    void attach_finalize_hook();
+    std::unique_ptr<impl> impl_;
 };
 
 template <typename Scalar>
