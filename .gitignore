@@ -7,3 +7,6 @@ doc
 .idea*
 CMakeLists.txt.user
 .vscode*
+
+# Fortran modules
+*.mod

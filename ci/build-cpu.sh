@@ -2,14 +2,16 @@
 
 set -xeuo pipefail
 
-export SPACK_SYSTEM_CONFIG_PATH=/user-environment/config
-
 # keep the stage directory and install cosma (and anything not in the uenv)
 # into /dev/shm, so that it can be shipped to the test jobs as an artifact
 spack config --scope=spack add config:build_stage:/dev/shm/spack-stage
 spack config --scope=spack add config:install_tree:root:/dev/shm/spack-stage
 
+# the environment includes the configuration of the uenv (compilers,
+# packages and the uenv store as upstream), at a higher precedence than the
+# configuration of the spack clone
 spack env create -d ./spack-env
+spack -e ./spack-env config add "include:[/user-environment/config]"
 # make sure cray-mpich is used
 spack -e ./spack-env add cray-mpich@9.2.1
 spack -e ./spack-env add $SPEC
