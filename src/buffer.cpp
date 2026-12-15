@@ -1,5 +1,6 @@
 #include <cosma/buffer.hpp>
 #include <cosma/context.hpp>
+#include "context_impl.hpp"
 #include "profiler.hpp"
 #include <complex>
 
@@ -65,16 +66,16 @@ void Buffer<T>::allocate_communication_buffers(bool dry_run) {
         assert(buffers_.size() == 1);
         // initial buffer is already allocated, so start from 1
         for (int i = 1; i < buff_sizes_.size(); ++i) {
-            auto id = ctxt_->get_memory_pool().get_buffer_id(buff_sizes_[i]);
+            auto id = ctxt_->internal().mem_pool.get_buffer_id(buff_sizes_[i]);
             buffers_.push_back(id);
         }
 
         if (max_reshuffle_buffer_size_ > 0) {
-            reshuffle_buffer_ = ctxt_->get_memory_pool().get_buffer_id(max_reshuffle_buffer_size_);
+            reshuffle_buffer_ = ctxt_->internal().mem_pool.get_buffer_id(max_reshuffle_buffer_size_);
         }
 
         if (max_reduce_buffer_size_ > 0) {
-            reduce_buffer_ = ctxt_->get_memory_pool().get_buffer_id(max_reduce_buffer_size_);
+            reduce_buffer_ = ctxt_->internal().mem_pool.get_buffer_id(max_reduce_buffer_size_);
         }
 #ifdef DEBUG
         for (int rank = 0; rank < strategy_->P; ++rank) {
@@ -134,7 +135,7 @@ void Buffer<T>::allocate_initial_buffers(bool dry_run) {
 
         // allocate initial buffer (to store the matrix)
         buff_sizes_[0] = std::max((size_t) buff_sizes_[0], mapper_->initial_size());
-        auto id = ctxt_->get_memory_pool().get_buffer_id(buff_sizes_[0]);
+        auto id = ctxt_->internal().mem_pool.get_buffer_id(buff_sizes_[0]);
         assert(buffers_.size() == 0);
         buffers_.push_back(id);
     }
@@ -149,8 +150,8 @@ void Buffer<T>::free_initial_buffers(bool dry_run) {
         assert(buffers_.size() == 1);
 
         // deallocate initial buffer (that are storing the matrix)
-        auto ptr = ctxt_->get_memory_pool().get_buffer_pointer(buffers_[0]);
-        ctxt_->get_memory_pool().free_buffer(ptr, buff_sizes_[0]);
+        auto ptr = ctxt_->internal().mem_pool.get_buffer_pointer(buffers_[0]);
+        ctxt_->internal().mem_pool.free_buffer(ptr, buff_sizes_[0]);
         // remove the pointers pointing to them
         buffers_.pop_back();
         buff_sizes_.pop_back();
@@ -162,13 +163,13 @@ void Buffer<T>::free_communication_buffers(bool dry_run) {
     if (dry_run || rank_ >= strategy_->P || buff_sizes_.size() <= 1) return;
     // deallocate reshuffle and reduce buffers separately
     if (max_reduce_buffer_size_ > 0) {
-        auto ptr = ctxt_->get_memory_pool().get_buffer_pointer(reduce_buffer_);
-        ctxt_->get_memory_pool().free_buffer(ptr, max_reduce_buffer_size_);
+        auto ptr = ctxt_->internal().mem_pool.get_buffer_pointer(reduce_buffer_);
+        ctxt_->internal().mem_pool.free_buffer(ptr, max_reduce_buffer_size_);
     }
 
     if (max_reshuffle_buffer_size_ > 0) {
-        auto ptr = ctxt_->get_memory_pool().get_buffer_pointer(reshuffle_buffer_);
-        ctxt_->get_memory_pool().free_buffer(ptr, max_reshuffle_buffer_size_);
+        auto ptr = ctxt_->internal().mem_pool.get_buffer_pointer(reshuffle_buffer_);
+        ctxt_->internal().mem_pool.free_buffer(ptr, max_reshuffle_buffer_size_);
     }
 
     // if there are no communication buffers left, skip
@@ -178,8 +179,8 @@ void Buffer<T>::free_communication_buffers(bool dry_run) {
     int n_buffers = buff_sizes_.size();
     // i = 0 is the initial buffer storing the matrix, so we skip this one.
     for (int i = n_buffers-1; i >= 1; --i) {
-        auto ptr = ctxt_->get_memory_pool().get_buffer_pointer(buffers_.back());
-        ctxt_->get_memory_pool().free_buffer(ptr, buff_sizes_[i]);
+        auto ptr = ctxt_->internal().mem_pool.get_buffer_pointer(buffers_.back());
+        ctxt_->internal().mem_pool.free_buffer(ptr, buff_sizes_[i]);
         // remove the pointers pointing to them
         buffers_.pop_back();
     }
@@ -274,13 +275,13 @@ int Buffer<T>::buff_index_before_gemm() const {
 
 template <typename T>
 T* Buffer<T>::buffer_ptr() {
-    auto ptr = ctxt_->get_memory_pool().get_buffer_pointer(buffers_[current_buffer_]);
+    auto ptr = ctxt_->internal().mem_pool.get_buffer_pointer(buffers_[current_buffer_]);
     return ptr;
 }
 
 template <typename T>
 const T* Buffer<T>::buffer_ptr() const {
-    auto ptr = ctxt_->get_memory_pool().get_buffer_pointer(buffers_[current_buffer_]);
+    auto ptr = ctxt_->internal().mem_pool.get_buffer_pointer(buffers_[current_buffer_]);
     return ptr;
 }
 
@@ -308,14 +309,14 @@ void Buffer<T>::swap_reduce_buffer_with(size_t buffer_idx) {
 template <typename T>
 typename Buffer<T>::scalar_t *Buffer<T>::reshuffle_buffer_ptr() {
     if (max_reshuffle_buffer_size_ > 0)
-        return ctxt_->get_memory_pool().get_buffer_pointer(reshuffle_buffer_);
+        return ctxt_->internal().mem_pool.get_buffer_pointer(reshuffle_buffer_);
     return nullptr;
 }
 
 template <typename T>
 typename Buffer<T>::scalar_t *Buffer<T>::reduce_buffer_ptr() {
     if (max_reduce_buffer_size_ > 0) {
-        return ctxt_->get_memory_pool().get_buffer_pointer(reduce_buffer_);
+        return ctxt_->internal().mem_pool.get_buffer_pointer(reduce_buffer_);
     }
     return nullptr;
 }
@@ -325,7 +326,7 @@ T* Buffer<T>::initial_buffer_ptr() {
     if (buffers_.size() == 0) {
         return nullptr;
     }
-    return ctxt_->get_memory_pool().get_buffer_pointer(buffers_[0]);
+    return ctxt_->internal().mem_pool.get_buffer_pointer(buffers_[0]);
 }
 
 template <typename T>
@@ -333,7 +334,7 @@ const T* Buffer<T>::initial_buffer_ptr() const {
     if (buffers_.size() == 0) {
         return nullptr;
     }
-    return ctxt_->get_memory_pool().get_buffer_pointer(buffers_[0]);
+    return ctxt_->internal().mem_pool.get_buffer_pointer(buffers_[0]);
 }
 
 template <typename T>
@@ -791,12 +792,12 @@ void Buffer<T>::compute_max_buffer_size(Interval &m,
 
 template <typename T>
 T* Buffer<T>::operator[](const size_t index) {
-    return ctxt_->get_memory_pool().get_buffer_pointer(buffers_[index]);
+    return ctxt_->internal().mem_pool.get_buffer_pointer(buffers_[index]);
 }
 
 template <typename T>
 T* Buffer<T>::operator[](const size_t index) const {
-    return ctxt_->get_memory_pool().get_buffer_pointer(buffers_[index]);
+    return ctxt_->internal().mem_pool.get_buffer_pointer(buffers_[index]);
 }
 
 template <typename T>

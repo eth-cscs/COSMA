@@ -3,6 +3,7 @@
 
 #include "blacs.hpp"
 #include <cosma/multiply.hpp>
+#include "context_impl.hpp"
 #include <cosma/cosma_pxgemm.hpp>
 #include "pxgemm_internal.hpp"
 #include "profiler.hpp"
@@ -314,7 +315,7 @@ void pxgemm(const char transa,
         std::copy(C_buffers.begin(), C_buffers.end(), std::back_inserter(buffer_sizes));
 
         // allocate all buffers in the memory pool
-        get_context_instance<T>()->get_memory_pool().reserve(buffer_sizes);
+        get_context_instance<T>()->internal().mem_pool.reserve(buffer_sizes);
     }
 
     // turn off dryrun mode, allocate memory for all matrices

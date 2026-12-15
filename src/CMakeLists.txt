@@ -59,7 +59,6 @@ target_sources(cosma PUBLIC
   FILE_SET HEADERS
   BASE_DIRS "${CMAKE_CURRENT_SOURCE_DIR}/includes" "${cosma_generated_include_dir}"
   FILES
-    includes/cosma/aligned_allocator.hpp
     includes/cosma/buffer.hpp
     includes/cosma/cinterface.hpp
     includes/cosma/context.hpp
@@ -69,9 +68,7 @@ target_sources(cosma PUBLIC
     includes/cosma/mapper.hpp
     includes/cosma/math_utils.hpp
     includes/cosma/matrix.hpp
-    includes/cosma/memory_pool.hpp
     includes/cosma/multiply.hpp
-    includes/cosma/pinned_buffers.hpp
     includes/cosma/strategy.hpp
     "${cosma_generated_include_dir}/cosma/config.hpp")
 
@@ -87,18 +84,16 @@ target_link_libraries(cosma
   PUBLIC
     MPI::MPI_CXX
     costa::costa
-    # included by context.hpp and memory_pool.hpp
-    $<$<BOOL:${COSMA_CONFIG_HAVE_GPU}>:Tiled-MM::Tiled-MM>
   PRIVATE
+    $<$<BOOL:${COSMA_CONFIG_HAVE_GPU}>:Tiled-MM::Tiled-MM>
     $<$<STREQUAL:${COSMA_GPU_BACKEND},OFF>:cosma::blas>
     $<TARGET_NAME_IF_EXISTS:cosma::nccl>
     $<TARGET_NAME_IF_EXISTS:roc::rccl>
     $<$<BOOL:${COSMA_WITH_PROFILING}>:semiprof::semiprof>)
 
 target_compile_definitions(cosma
-  PUBLIC
-    $<$<STREQUAL:${COSMA_GPU_BACKEND},ROCM>:__HIP_PLATFORM_HCC__>
   PRIVATE
+    $<$<STREQUAL:${COSMA_GPU_BACKEND},ROCM>:__HIP_PLATFORM_HCC__>
     # also set by cosma/config.hpp, for the sources that test them first
     $<$<BOOL:${COSMA_CONFIG_HAVE_GPU}>:COSMA_HAVE_GPU>
     $<$<BOOL:${COSMA_CONFIG_WITH_NCCL}>:COSMA_WITH_NCCL>
@@ -122,7 +117,11 @@ if(COSMA_SCALAPACK)
       FILES includes/cosma/cosma_pxgemm.hpp)
     target_link_libraries(cosma_pxgemm_cpp
       PUBLIC cosma::scalapack
-      PRIVATE cosma $<$<BOOL:${COSMA_WITH_PROFILING}>:semiprof::semiprof>)
+      PRIVATE
+        cosma
+        # cosma_pxgemm.cpp uses the private memory_pool.hpp
+        $<$<BOOL:${COSMA_CONFIG_HAVE_GPU}>:Tiled-MM::Tiled-MM>
+        $<$<BOOL:${COSMA_WITH_PROFILING}>:semiprof::semiprof>)
     target_compile_definitions(cosma_pxgemm_cpp
       PRIVATE $<$<BOOL:${COSMA_WITH_PROFILING}>:COSMA_WITH_PROFILING>)
     list(APPEND INSTALLED_TARGETS_LIST "cosma_pxgemm_cpp")

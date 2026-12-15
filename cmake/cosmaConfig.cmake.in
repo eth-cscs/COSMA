@@ -21,8 +21,9 @@ if(NOT TARGET cosma::cosma)
     set(COSMA_BLAS_VENDOR "@COSMA_BLAS_VENDOR@")
     set(COSMA_BLAS_THREADING "@COSMA_BLAS_THREADING@")
 
-    # BLAS, NCCL/RCCL and semiprof are private dependencies of libcosma: a
-    # consumer has to link them only if libcosma is a static library.
+    # BLAS, Tiled-MM, NCCL/RCCL and semiprof are private dependencies of
+    # libcosma: a consumer has to link them only if libcosma is a static
+    # library.
     set(_cosma_static "@BUILD_SHARED_LIBS@")
     if (_cosma_static)
       set(_cosma_static FALSE)
@@ -30,7 +31,7 @@ if(NOT TARGET cosma::cosma)
       set(_cosma_static TRUE)
     endif()
 
-    if ("@COSMA_GPU_BACKEND@" STREQUAL "CUDA" OR "@COSMA_GPU_BACKEND@" STREQUAL "ROCM")
+    if (_cosma_static AND ("@COSMA_GPU_BACKEND@" STREQUAL "CUDA" OR "@COSMA_GPU_BACKEND@" STREQUAL "ROCM"))
       if (${COSMA_BLAS} STREQUAL "CUDA")
         find_dependency(CUDAToolkit)
       else()
@@ -40,11 +41,11 @@ if(NOT TARGET cosma::cosma)
       set(TILEMM_GPU_BACKEND "@COSMA_GPU_BACKEND@" CACHE STRING FORCE "")
       find_dependency(Tiled-MM)
 
-      if (_cosma_static AND "@COSMA_WITH_NCCL@")
+      if ("@COSMA_WITH_NCCL@")
         find_dependency(NCCL)
       endif()
 
-      if (_cosma_static AND "@COSMA_WITH_RCCL@")
+      if ("@COSMA_WITH_RCCL@")
         find_dependency(rccl)
       endif()
     endif ()

@@ -2,6 +2,7 @@
 #include "communicator.hpp"
 #include "local_multiply.hpp"
 #include <cosma/multiply.hpp>
+#include "context_impl.hpp"
 #include "profiler.hpp"
 #include <costa/grid2grid/ranks_reordering.hpp>
 #include <costa/grid2grid/transformer.hpp>
@@ -119,7 +120,7 @@ void multiply_using_layout(cosma_context<T> *ctx,
     // find an optimal strategy for this problem
     Strategy strategy(m, n, k, P);
     // enable overlapping communication and computation if turned on
-    if (get_context_instance<T>()->overlap_comm_and_comp) {
+    if (ctx->overlap_comm_and_comp) {
         strategy.enable_overlapping_comm_and_comp();
     }
 
@@ -171,7 +172,7 @@ void multiply_using_layout(cosma_context<T> *ctx,
         std::copy(C_buffers.begin(), C_buffers.end(), std::back_inserter(buffer_sizes));
 
         // allocate all buffers in the memory pool
-        get_context_instance<T>()->get_memory_pool().reserve(buffer_sizes);
+        ctx->internal().mem_pool.reserve(buffer_sizes);
     }
 
     // get abstract layouts for COSMA layout
@@ -255,8 +256,8 @@ void multiply(cosma_context<Scalar> *ctx,
     }
 
     // register reusable objects in the context
-    ctx->register_state(comm, strategy);
-    if (comm == MPI_COMM_NULL || ctx->get_cosma_comm()->is_idle()) {
+    ctx->internal().register_state(comm, strategy);
+    if (comm == MPI_COMM_NULL || ctx->internal().cosma_comm()->is_idle()) {
 	return;
     }
 
@@ -296,7 +297,7 @@ void multiply(cosma_context<Scalar> *ctx,
     	 Pi,
     	 0,
     	 strategy,
-    	 ctx->get_cosma_comm(),
+    	 ctx->internal().cosma_comm(),
     	 alpha,
     	 beta);
 
@@ -309,7 +310,7 @@ void multiply(cosma_context<Scalar> *ctx,
     matrixA.free_communication_buffers();
     PL();
 
-    if (ctx->get_cosma_comm()->rank() == 0) {
+    if (ctx->internal().cosma_comm()->rank() == 0) {
         PP();
     }
 }
@@ -503,7 +504,7 @@ void sequential(cosma_context<Scalar> *ctx,
             // getting the GPU runtime error that 
             // some part of the buffer is already pinned.
             if (strategy.irregular) {
-                ctx->get_memory_pool().unpin_all();
+                ctx->internal().mem_pool.unpin_all();
             }
         }
         return;
@@ -538,7 +539,7 @@ void sequential(cosma_context<Scalar> *ctx,
             // getting the GPU runtime error that 
             // some part of the buffer is already pinned.
             if (strategy.irregular) {
-                ctx->get_memory_pool().unpin_all();
+                ctx->internal().mem_pool.unpin_all();
             }
         }
         return;
@@ -581,7 +582,7 @@ void sequential(cosma_context<Scalar> *ctx,
             // getting the GPU runtime error that 
             // some part of the buffer is already pinned.
             if (strategy.irregular) {
-                ctx->get_memory_pool().unpin_all();
+                ctx->internal().mem_pool.unpin_all();
             }
         }
         return;

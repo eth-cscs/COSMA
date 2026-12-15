@@ -1,5 +1,13 @@
 #pragma once
+#include <cosma/config.hpp>
 #include <cosma/context.hpp>
+
+#ifdef COSMA_HAVE_GPU
+namespace gpu {
+template <typename Scalar>
+class mm_handle;
+} // namespace gpu
+#endif
 
 namespace cosma {
 
