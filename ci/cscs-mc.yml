@@ -145,3 +145,10 @@ consumer_pxgemm_fortran:
     SLURM_JOB_NUM_NODES: 2
     SLURM_NTASKS: 16
     TEST_BINARY: consumer.pxgemm_fortran
+
+consumer_multiply:
+  extends: .run_consumer_eiger
+  variables:
+    SLURM_JOB_NUM_NODES: 1
+    SLURM_NTASKS: 8
+    TEST_BINARY: consumer.multiply
