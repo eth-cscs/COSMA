@@ -85,19 +85,29 @@ if(NOT COSMA_BLAS_VENDOR MATCHES "auto")
     set(COSMA_BLAS_FOUND TRUE)
   endif()
 else()
-  # search for any blas implementation and exit imediately if one is found
+  # search for any blas implementation and exit imediately if one is found.
+  # The FindXXX.cmake modules create the cosma::BLAS::<vendor>::blas target
+  # unconditionally, so its mere existence does not mean the library was
+  # found; only accept a candidate when its interface link libraries are
+  # non-empty (i.e. the underlying find_library/find_path succeeded).
+  # Otherwise the auto search would stop after the first module in the list
+  # (OPENBLAS) even when that library is not installed (#171).
   foreach(_libs ${COSMA_BLAS_VENDOR_LIST})
     # i exclude the first item of the list
     if (NOT _libs STREQUAL "auto")
       find_package(${_libs})
       if(TARGET cosma::BLAS::${_libs}::blas)
-        get_target_property(COSMA_BLAS_INCLUDE_DIRS cosma::BLAS::${_libs}::blas
-          INTERFACE_INCLUDE_DIRECTORIES)
-        get_target_property(COSMA_BLAS_LINK_LIBRARIES cosma::BLAS::${_libs}::blas
+        get_target_property(_cosma_blas_link_libs cosma::BLAS::${_libs}::blas
           INTERFACE_LINK_LIBRARIES)
-        set(COSMA_BLAS_VENDOR "${_libs}")
-        set(COSMA_BLAS_FOUND TRUE)
-        break()
+        if(_cosma_blas_link_libs)
+          get_target_property(COSMA_BLAS_INCLUDE_DIRS cosma::BLAS::${_libs}::blas
+            INTERFACE_INCLUDE_DIRECTORIES)
+          get_target_property(COSMA_BLAS_LINK_LIBRARIES cosma::BLAS::${_libs}::blas
+            INTERFACE_LINK_LIBRARIES)
+          set(COSMA_BLAS_VENDOR "${_libs}")
+          set(COSMA_BLAS_FOUND TRUE)
+          break()
+        endif()
       endif()
     endif()
   endforeach()
