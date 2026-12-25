@@ -62,6 +62,16 @@ if (COSMA_WITH_GPU_AWARE_MPI AND NOT COSMA_GPU_BACKEND IN_LIST COSMA_GPU_BACKEND
   message(FATAL_ERROR "GPU-aware MPI can only be used with the GPU backend set to CUDA or ROCM.")
 endif()
 
+if (COSMA_WITH_GPU_AWARE_MPI AND (COSMA_WITH_NCCL OR COSMA_WITH_RCCL))
+  message(FATAL_ERROR "COSMA_WITH_GPU_AWARE_MPI and COSMA_WITH_NCCL (COSMA_WITH_RCCL) are mutually exclusive.")
+endif()
+
+# with unified memory the local result is written to the host matrix, but the
+# reduction of these backends reads it from the device buffer
+if (COSMA_USE_UNIFIED_MEMORY AND (COSMA_WITH_GPU_AWARE_MPI OR COSMA_WITH_NCCL OR COSMA_WITH_RCCL))
+  message(FATAL_ERROR "COSMA_USE_UNIFIED_MEMORY cannot be combined with COSMA_WITH_NCCL, COSMA_WITH_RCCL or COSMA_WITH_GPU_AWARE_MPI.")
+endif()
+
 if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE "Release")
 endif()

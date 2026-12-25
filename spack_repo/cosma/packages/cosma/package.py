@@ -58,6 +58,13 @@ class Cosma(CMakePackage):
     with when("@2.8.0:+rocm"):
         variant("unified_memory", default=False)
 
+    conflicts("+gpu_direct", when="+nccl", msg="GPU-aware MPI and NCCL are mutually exclusive")
+    conflicts("+gpu_direct", when="+rccl", msg="GPU-aware MPI and RCCL are mutually exclusive")
+    # with unified memory the local result is written to the host matrix, but
+    # the reduction of these backends reads it from the device buffer
+    conflicts("+unified_memory", when="+rccl")
+    conflicts("+unified_memory", when="+gpu_direct")
+
     depends_on("cxx", type="build")
     depends_on("c", type="build")
     depends_on("fortran", type="build")
