@@ -7,6 +7,9 @@ stages:
   - consumer
   - test
 
+variables:
+  SLURM_RESERVATION: cscs
+
 build base uenv mi300:
   extends: .uenv-builder-beverin-mi300
   stage: baseimage
