@@ -181,6 +181,7 @@ int get_cosma_dim_threshold();
 // number of bytes to which all the buffers should be aligned
 int get_cosma_cpu_memory_alignment();
 
-// check if we use unified memory or not
+// check if we use unified memory or not,
+// always false if COSMA is built without COSMA_USE_UNIFIED_MEMORY
 bool get_unified_memory();
 } // namespace cosma

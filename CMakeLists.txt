@@ -27,7 +27,7 @@ option(COSMA_WITH_PROFILING "Enable profiling." OFF)
 option(COSMA_WITH_NCCL "Use NCCL as communication backend." OFF)
 option(COSMA_WITH_RCCL "Use RCCL as communication backend." OFF)
 option(COSMA_WITH_GPU_AWARE_MPI "Use gpu-aware MPI for communication." OFF)
-option(COSMA_USE_UNIFIED_MEMORY "Use unified memory when GPU acceleration is ON" OFF)
+option(COSMA_USE_UNIFIED_MEMORY "Support unified memory on AMD APUs (ROCM only), enabled at runtime with COSMA_GPU_UNIFIED_MEMORY=ON." OFF)
 option(BUILD_SHARED_LIBS "Build shared libraries." OFF)
 set(COSMA_SCALAPACK "OFF" CACHE STRING "scalapack implementation. Can be MKL, CRAY_LIBSCI, NVPL, CUSTOM or OFF.")
 set(COSMA_BLAS "OFF" CACHE STRING "Blas library for computations on host or GPU")
@@ -64,6 +64,10 @@ endif()
 
 if (COSMA_WITH_GPU_AWARE_MPI AND (COSMA_WITH_NCCL OR COSMA_WITH_RCCL))
   message(FATAL_ERROR "COSMA_WITH_GPU_AWARE_MPI and COSMA_WITH_NCCL (COSMA_WITH_RCCL) are mutually exclusive.")
+endif()
+
+if (COSMA_USE_UNIFIED_MEMORY AND NOT COSMA_GPU_BACKEND STREQUAL "ROCM")
+  message(FATAL_ERROR "COSMA_USE_UNIFIED_MEMORY can only be used with the GPU backend set to ROCM.")
 endif()
 
 # with unified memory the local result is written to the host matrix, but the
