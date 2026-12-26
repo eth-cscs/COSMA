@@ -12,7 +12,8 @@ gcc-env:
   # the dependencies of cosma, as roots for the view (cray-mpich is added by
   # network:mpi), the same packages as cosma's because of unify: true
   - costa
-  - tiled-mm
+  # cgemm is implemented, but not enabled by the build system of Tiled-MM 2.3.2
+  - tiled-mm cxxflags="-DTILED_MM_ROCBLAS_HAS_CGEMM"
   - rocblas +tensile
   - rccl
   - netlib-scalapack
