@@ -92,11 +92,8 @@ bool cosma::get_memory_pinning() {
 
 bool cosma::get_unified_memory() {
 #ifdef COSMA_USE_UNIFIED_MEMORY
-    // read only once: memory has to be freed the same way it was allocated
-    static const bool unified_memory =
-        get_bool_env_var(env_var_names::cosma_gpu_unified_memory,
-                         env_var_defaults::unified_memory);
-    return unified_memory;
+    return get_bool_env_var(env_var_names::cosma_gpu_unified_memory,
+                            env_var_defaults::unified_memory);
 #else
     return false;
 #endif

@@ -8,11 +8,6 @@
 #include <exception>
 #include <iostream>
 #include <limits>
-#include <new>
-
-#ifdef COSMA_USE_UNIFIED_MEMORY
-#include <hip/hip_runtime_api.h>
-#endif
 
 /*
  * A custom allocator that:
@@ -100,15 +95,6 @@ class aligned_allocator {
     pointer allocate(size_type cnt,
                      const void* = nullptr) {
         if (cnt > 0) {
-#ifdef COSMA_USE_UNIFIED_MEMORY
-            if (cosma::get_unified_memory()) {
-                void *ptr = nullptr;
-                if (hipMalloc(&ptr, cnt * sizeof(T)) != hipSuccess) {
-                    throw std::bad_alloc();
-                }
-                return reinterpret_cast<T *>(ptr);
-            }
-#endif
             return aligned_malloc(cnt);
         }
         return nullptr;
@@ -116,12 +102,6 @@ class aligned_allocator {
 
     void deallocate(pointer p, size_type cnt) {
         if (p) {
-#ifdef COSMA_USE_UNIFIED_MEMORY
-            if (cosma::get_unified_memory()) {
-                hipFree(p);
-                return;
-            }
-#endif
             std::free(p);
         }
     }

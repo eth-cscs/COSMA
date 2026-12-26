@@ -184,10 +184,8 @@ consumer_multiply:
   needs: ["build cosma beverin unified memory"]
   variables:
     COSMA_GPU_UNIFIED_MEMORY: 'ON'
-    # matrices allocated by the caller are not allocated with hipMalloc
+    # the GPU accesses memory allocated with malloc
     HSA_XNACK: 1
-    # the buffers passed to MPI are allocated with hipMalloc
-    MPICH_GPU_SUPPORT_ENABLED: 1
 
 mapper_unified_memory:
   extends: [mapper, .unified_memory]

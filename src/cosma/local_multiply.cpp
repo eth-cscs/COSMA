@@ -111,7 +111,9 @@ gpu::blas_api::StatusType cublas_gemm_wrapper(gpu::blas_api::HandleType handle,
     int ld_a = get_first(trans_a, m, k);
     int ld_b = get_first(trans_b, k, n);
 
-    return gpu::blas_api::cgemm(
+    // not gpu::blas_api::cgemm, it throws unless Tiled-MM's headers are compiled
+    // with TILED_MM_ROCBLAS_HAS_CGEMM. Unified memory is only used with ROCm.
+    return rocblas_cgemm(
         handle,
         op_a,
         op_b,
