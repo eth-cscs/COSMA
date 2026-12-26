@@ -1,0 +1,39 @@
+gcc-env:
+  compiler: [gcc]
+  network:
+    mpi: cray-mpich@9.2.1+rocm
+  unify: true
+  specs:
+  # cosma itself is built from source in the CI build job (spack develop),
+  # listing it here pulls all of its dependencies into the base uenv
+  - cosma@master +rocm +rccl +scalapack +tests +apps
+  # pins the whole ROCm stack
+  - hip@7.14.0 ^mesa
+  # required by the cmake config of hip, which falls back to the ones of the
+  # system in /opt/rocm if they aren't in the view
+  - hsa-rocr-dev
+  - comgr
+  # the dependencies of cosma, as roots for the view (cray-mpich is added by
+  # network:mpi), the same packages as cosma's because of unify: true
+  - costa
+  # cgemm is implemented, but not enabled by the build system of Tiled-MM 2.3.2
+  - tiled-mm cxxflags="-DTILED_MM_ROCBLAS_HAS_CGEMM"
+  - rocblas +tensile
+  - rccl
+  - netlib-scalapack
+  - openblas threads=openmp
+  - cmake
+  variants:
+  - +mpi
+  - +rocm
+  - amdgpu_target=gfx942
+  - amdgpu_target_sram_ecc=gfx942
+  views:
+    # the cosma under test is installed by the CI build job, not from the view
+    cosma:
+      link: roots
+      exclude: [cosma]
+      uenv:
+        add_compilers: true
+        prefix_paths:
+          LD_LIBRARY_PATH: [lib, lib64]

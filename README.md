@@ -95,7 +95,7 @@ Some dependencies are bundled as submodules and need not be installed explicitly
 - `TiledMM` - cublasXt GEMM replacement, that is also ported to AMD GPUs.
 - `COSTA` - distributed matrix reshuffle and transpose algorithm.
 - `semiprof` - profiling utlility
-- `gtest_mpi` - MPI utlility wrapper over GoogleTest (unit testing library)
+- `gtest_mpi` - MPI utlility wrapper over GoogleTest (unit testing library). GoogleTest itself is an external dependency, it is downloaded if not found.
 
 ## Using COSMA
 

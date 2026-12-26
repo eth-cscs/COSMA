@@ -132,6 +132,9 @@ void cosma::memory_pool<T>::reserve(std::vector<size_t>& buffer_sizes) {
     }
 
     if (size > 0 && size > pool_capacity_) {
+        // the old memory is freed below, it must not stay pinned
+        this->unpin_all();
+        already_pinned = false;
         pool_capacity_ = size;
         assert(alignment <= 0 || aligned_allocator<T>::get_alignment_padding(pool_capacity_) == 0);
         try {

@@ -6,7 +6,7 @@ add_library(main_gtest_mpi OBJECT main_gtest_mpi.cpp)
 target_link_libraries(main_gtest_mpi PRIVATE MPI::MPI_CXX gtest_mpi)
 
 add_library(main_gtest OBJECT main_gtest.cpp)
-target_link_libraries(main_gtest PRIVATE gtest)
+target_link_libraries(main_gtest PRIVATE GTest::gtest)
 
 #  Unit tests
 #
@@ -24,7 +24,7 @@ function(add_cosma_mpi_test test_name num_procs)
 endfunction()
 
 add_executable(test.mapper mapper.cpp)
-target_link_libraries(test.mapper PRIVATE main_gtest gtest cosma)
+target_link_libraries(test.mapper PRIVATE main_gtest GTest::gtest cosma)
 add_test(NAME test.mapper COMMAND test.mapper)
 add_dependencies(tests test.mapper)
 install(TARGETS test.mapper DESTINATION "${CMAKE_INSTALL_BINDIR}")

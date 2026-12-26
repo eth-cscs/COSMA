@@ -1,0 +1,175 @@
+include:
+  - remote: 'https://gitlab.com/cscs-ci/recipes/-/raw/master/templates/v2/.ci-ext.yml'
+
+stages:
+  - baseimage
+  - build
+  - consumer
+  - test
+
+variables:
+  SLURM_RESERVATION: cscs
+
+build base uenv mi300:
+  extends: .uenv-builder-beverin-mi300
+  stage: baseimage
+  timeout: 24h
+  # concurrent builds of the same recipe fail, because the uenv already exists
+  resource_group: uenv-cosma-mi300
+  variables:
+    UENV_NAME: cosma-mi300
+    UENV_RECIPE: ci/uenv-recipe-mi300/
+    UENV_VERSION: v1
+    SLURM_TIMELIMIT: 600
+
+build cosma beverin:
+  extends: .uenv-runner-beverin-mi300
+  stage: build
+  needs: ["build base uenv mi300"]
+  image: cosma-mi300/v1:$CI_PIPELINE_ID
+  artifacts:
+    paths:
+      - builddir.tar
+  variables:
+    SPEC: cosma@master +rocm +rccl +scalapack +tests +apps
+    ROCM_ARCH: gfx942
+    SLURM_TIMELIMIT: '60:00'
+  script:
+    - |
+      git clone --filter=tree:0 $(jq -r .spack.repo /user-environment/meta/configure.json) /dev/shm/spack-clone
+      git -C /dev/shm/spack-clone checkout $(jq -r .spack.commit /user-environment/meta/configure.json)
+      source /dev/shm/spack-clone/share/spack/setup-env.sh
+      bwrap --dev-bind / / --tmpfs ~ -- ./ci/build-rocm.sh
+
+build consumer beverin:
+  extends: .uenv-runner-beverin-mi300
+  stage: consumer
+  needs: ["build cosma beverin"]
+  image: cosma-mi300/v1:$CI_PIPELINE_ID
+  artifacts:
+    paths:
+      - consumer.tar
+  variables:
+    SLURM_TIMELIMIT: '15:00'
+  script:
+    - tar xf ./builddir.tar -C /
+    - ./ci/build-consumer.sh
+
+.run_tests_beverin:
+  extends: [.uenv-runner-beverin-mi300]
+  image: cosma-mi300/v1:$CI_PIPELINE_ID
+  stage: test
+  needs: ["build cosma beverin"]
+  variables:
+    GIT_STRATEGY: none
+    USE_MPI: 'YES'
+    MPICH_MAX_THREAD_SAFETY: multiple
+    SLURM_HINT: nomultithread
+    SLURM_CPU_BIND: verbose  # --hint is ignored together with any other --cpu-bind
+    SLURM_CPUS_PER_TASK: 8
+    SRUN_CPUS_PER_TASK: 8
+    OMP_NUM_THREADS: 8
+    # tpx: 12 devices per node, rccl needs one device per rank. Slurm still
+    # counts 4 GPUs per node, the devices are assigned in the script.
+    SLURM_CONSTRAINT: amdgpu_tpx
+    HSA_ENABLE_SDMA: 0
+    MPICH_SMP_SINGLE_COPY_MODE: NONE
+    # small tiles, to exercise the tiling
+    COSMA_GPU_MAX_TILE_M: 100
+    COSMA_GPU_MAX_TILE_N: 100
+    COSMA_GPU_MAX_TILE_K: 100
+    SLURM_TIMELIMIT: '30:00'
+  script:
+    - |
+      # one rank per node unpacks the build artifact into node-local /dev/shm
+      if [ "$SLURM_LOCALID" -eq 0 ]; then
+        for t in ./*.tar; do tar xf $t -C /; done
+        touch /dev/shm/unpack_done_$CI_JOB_ID
+      fi
+      while [ ! -f /dev/shm/unpack_done_$CI_JOB_ID ]; do
+        sleep 0.2
+      done
+      export ROCR_VISIBLE_DEVICES=$SLURM_LOCALID
+      # set by the view, but it doesn't contain llvm-amdgpu. The HIP runtime
+      # fails to compile its own kernels (hipStreamCreate: out of memory) and
+      # keeps the broken ones in the cache, in ~/.cache/comgr by default.
+      unset HIP_DEVICE_LIB_PATH
+      export AMD_COMGR_CACHE_DIR=/dev/shm/comgr-cache-$CI_JOB_ID
+      exec ${TEST_DIR:-$(cat /dev/shm/spack-stage/cosma-prefix)/bin}/$TEST_BINARY
+
+mapper:
+  extends: .run_tests_beverin
+  variables:
+    SLURM_JOB_NUM_NODES: 1
+    SLURM_NTASKS: 1
+    TEST_BINARY: test.mapper
+
+pdgemm:
+  extends: .run_tests_beverin
+  variables:
+    SLURM_JOB_NUM_NODES: 2
+    SLURM_NTASKS: 16
+    TEST_BINARY: test.pdgemm
+
+multiply:
+  extends: .run_tests_beverin
+  variables:
+    SLURM_JOB_NUM_NODES: 2
+    SLURM_NTASKS: 16
+    TEST_BINARY: test.multiply
+
+scalar_matmul:
+  extends: .run_tests_beverin
+  variables:
+    SLURM_JOB_NUM_NODES: 1
+    SLURM_NTASKS: 8
+    TEST_BINARY: test.scalar_matmul
+
+multiply_using_layout:
+  extends: .run_tests_beverin
+  variables:
+    SLURM_JOB_NUM_NODES: 1
+    SLURM_NTASKS: 4
+    TEST_BINARY: test.multiply_using_layout
+
+finalize_hook:
+  extends: .run_tests_beverin
+  variables:
+    SLURM_JOB_NUM_NODES: 1
+    SLURM_NTASKS: 4
+    TEST_BINARY: test.finalize_hook
+
+# a downstream CMake project using the installed cosma
+.run_consumer_beverin:
+  extends: .run_tests_beverin
+  needs: ["build cosma beverin", "build consumer beverin"]
+  variables:
+    TEST_DIR: /dev/shm/spack-stage/consumer
+
+consumer_pxgemm:
+  extends: .run_consumer_beverin
+  variables:
+    SLURM_JOB_NUM_NODES: 2
+    SLURM_NTASKS: 16
+    TEST_BINARY: consumer.pxgemm
+
+consumer_prefixed_pxgemm:
+  extends: .run_consumer_beverin
+  variables:
+    SLURM_JOB_NUM_NODES: 1
+    SLURM_NTASKS: 8
+    TEST_BINARY: consumer.prefixed_pxgemm
+
+consumer_pxgemm_fortran:
+  extends: .run_consumer_beverin
+  variables:
+    SLURM_JOB_NUM_NODES: 2
+    SLURM_NTASKS: 16
+    TEST_BINARY: consumer.pxgemm_fortran
+
+consumer_multiply:
+  extends: .run_consumer_beverin
+  variables:
+    SLURM_JOB_NUM_NODES: 1
+    SLURM_NTASKS: 8
+    TEST_BINARY: consumer.multiply

@@ -62,6 +62,16 @@ if (COSMA_WITH_GPU_AWARE_MPI AND NOT COSMA_GPU_BACKEND IN_LIST COSMA_GPU_BACKEND
   message(FATAL_ERROR "GPU-aware MPI can only be used with the GPU backend set to CUDA or ROCM.")
 endif()
 
+if (COSMA_WITH_GPU_AWARE_MPI AND (COSMA_WITH_NCCL OR COSMA_WITH_RCCL))
+  message(FATAL_ERROR "COSMA_WITH_GPU_AWARE_MPI and COSMA_WITH_NCCL (COSMA_WITH_RCCL) are mutually exclusive.")
+endif()
+
+# with unified memory the local result is written to the host matrix, but the
+# reduction of these backends reads it from the device buffer
+if (COSMA_USE_UNIFIED_MEMORY AND (COSMA_WITH_GPU_AWARE_MPI OR COSMA_WITH_NCCL OR COSMA_WITH_RCCL))
+  message(FATAL_ERROR "COSMA_USE_UNIFIED_MEMORY cannot be combined with COSMA_WITH_NCCL, COSMA_WITH_RCCL or COSMA_WITH_GPU_AWARE_MPI.")
+endif()
+
 if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE "Release")
 endif()
@@ -120,7 +130,7 @@ if (COSMA_GPU_BACKEND MATCHES "CUDA|ROCM")
     Tiled-MM
     GIT_REPOSITORY https://github.com/eth-cscs/Tiled-MM.git
     GIT_TAG      0eb75179e670a04c649b50ae5e91bb71b43e4d06 # v2.3.2
-    FIND_PACKAGE_ARGS NAMES tiled-MM
+    FIND_PACKAGE_ARGS NAMES Tiled-MM
   )
   FetchContent_MakeAvailable(Tiled-MM)
 
@@ -157,10 +167,6 @@ if (COSMA_WITH_TESTS OR COSMA_WITH_APPS)
   )
   FetchContent_MakeAvailable(cxxopts)
 endif()
-
-if (NOT TARGET Tiled-MM::Tiled-MM)
-      message("Tiled-mm target not found")
-endif ()
 # preserve rpaths when installing and make the install folder relocatable
 # use `CMAKE_SKIP_INSTALL_RPATH` to skip this
 # https://spack.readthedocs.io/en/latest/workflows.html#write-the-cmake-build
@@ -231,6 +237,19 @@ install(FILES "${cosma_BINARY_DIR}/cosma.pc"
   DESTINATION "${CMAKE_INSTALL_LIBDIR}/pkgconfig")
 
 if(COSMA_WITH_TESTS)
+  set(BUILD_GMOCK OFF CACHE INTERNAL "")
+  set(INSTALL_GTEST OFF CACHE INTERNAL "")
+  FetchContent_Declare(
+    googletest
+    GIT_REPOSITORY https://github.com/google/googletest.git
+    GIT_TAG        52eb8108c5bdec04579160ae17225d66034bd723 # v1.17.0
+    FIND_PACKAGE_ARGS NAMES GTest
+  )
+  # static if downloaded, the tests are installed, but googletest isn't
+  set(_build_shared_libs ${BUILD_SHARED_LIBS})
+  set(BUILD_SHARED_LIBS OFF)
+  FetchContent_MakeAvailable(googletest)
+  set(BUILD_SHARED_LIBS ${_build_shared_libs})
   add_subdirectory(libs/gtest_mpi)
   enable_testing()
   add_subdirectory(tests)

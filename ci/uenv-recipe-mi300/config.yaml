@@ -1,0 +1,11 @@
+name: cosma-mi300
+version: 3
+spack:
+  repo: https://github.com/spack/spack.git
+  commit: releases/v1.2
+  packages:
+    repo: https://github.com/spack/spack-packages.git
+    commit: 988fbd949391fbde8381451c868dd39510aaebf9 # develop, 25 Nov 2026
+store: /user-environment
+default-view: cosma
+description: COSMA dependencies for COSMA CI on beverin (MI300A, ROCm 7.14)
