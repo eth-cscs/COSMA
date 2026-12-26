@@ -70,6 +70,7 @@
 #include <mpi.h>
 #include <unistd.h>
 #include <cstdarg>
+#include <cstdint>
 #include <string>
 
 namespace gtest_mpi {
@@ -177,8 +178,7 @@ static void ColoredPrintf(GTestColor color, const char* fmt, ...) {
 }
 
 // Taken / modified from Googletest
-::testing::internal::Int32 Int32FromEnvOrDie(const char* var,
-                                             ::testing::internal::Int32 default_val) {
+std::int32_t Int32FromEnvOrDie(const char* var, std::int32_t default_val) {
   using namespace ::testing;
   using namespace ::testing::internal;
   const char* str_val = getenv(var);
@@ -186,7 +186,7 @@ static void ColoredPrintf(GTestColor color, const char* fmt, ...) {
     return default_val;
   }
 
-  Int32 result;
+  std::int32_t result;
   if (!ParseInt32(Message() << "The value of environment variable " << var, str_val, &result)) {
     exit(EXIT_FAILURE);
   }
@@ -237,8 +237,8 @@ bool ShouldShard(const char* total_shards_env, const char* shard_index_env,
     return false;
   }
 
-  const Int32 total_shards = Int32FromEnvOrDie(total_shards_env, -1);
-  const Int32 shard_index = Int32FromEnvOrDie(shard_index_env, -1);
+  const std::int32_t total_shards = Int32FromEnvOrDie(total_shards_env, -1);
+  const std::int32_t shard_index = Int32FromEnvOrDie(shard_index_env, -1);
 
   if (total_shards == -1 && shard_index == -1) {
     return false;

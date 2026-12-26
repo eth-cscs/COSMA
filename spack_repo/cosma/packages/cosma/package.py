@@ -91,6 +91,7 @@ class Cosma(CMakePackage):
         depends_on("costa+scalapack", when="+scalapack")
         depends_on("cxxopts", when="+apps")
         depends_on("cxxopts", when="+tests")
+        depends_on("googletest", when="@2.8.6: +tests")
         depends_on("semiprof", when="+profiling")
         depends_on("costa+profiling", when="+profiling")
 

@@ -48,7 +48,7 @@ void fill_matrix(cosma::CosmaMatrix<scalar> &M) {
 
 // !!! [NOTE] The test depends on correct implementation of `multiply()`.
 //
-TEST(MultiplyUsingLayout, ) {
+TEST(MultiplyUsingLayout, multiply_using_layout) {
     using scalar_t = double;
     constexpr int nprocs = 4;
     constexpr int m = 20;

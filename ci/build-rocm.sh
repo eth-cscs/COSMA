@@ -13,6 +13,8 @@ spack config --scope=spack add config:install_tree:root:/dev/shm/spack-stage
 spack env create -d ./spack-env
 spack -e ./spack-env config add "include:[/user-environment/config]"
 spack -e ./spack-env config add "packages:all:variants:[amdgpu_target=${ROCM_ARCH},amdgpu_target_sram_ecc=${ROCM_ARCH},+rocm]"
+# use the checked out recipe of cosma, not the copy in the uenv
+spack -e ./spack-env config add "repos:cosma:$PWD/spack_repo/cosma"
 # make sure cray-mpich is used
 spack -e ./spack-env add cray-mpich@9.2.1+rocm
 spack -e ./spack-env add "$SPEC"
