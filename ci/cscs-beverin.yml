@@ -14,6 +14,8 @@ build base uenv mi300:
   extends: .uenv-builder-beverin-mi300
   stage: baseimage
   timeout: 24h
+  # concurrent builds of the same recipe fail, because the uenv already exists
+  resource_group: uenv-cosma-mi300
   variables:
     UENV_NAME: cosma-mi300
     UENV_RECIPE: ci/uenv-recipe-mi300/
@@ -67,9 +69,9 @@ build consumer beverin:
     SLURM_CPUS_PER_TASK: 8
     SRUN_CPUS_PER_TASK: 8
     OMP_NUM_THREADS: 8
-    # tpx: 12 devices per node, rccl needs one device per rank
+    # tpx: 12 devices per node, rccl needs one device per rank. Slurm still
+    # counts 4 GPUs per node, the devices are assigned in the script.
     SLURM_CONSTRAINT: amdgpu_tpx
-    SLURM_GPUS_PER_TASK: 1
     HSA_ENABLE_SDMA: 0
     MPICH_SMP_SINGLE_COPY_MODE: NONE
     # small tiles, to exercise the tiling
@@ -87,6 +89,7 @@ build consumer beverin:
       while [ ! -f /dev/shm/unpack_done_$CI_JOB_ID ]; do
         sleep 0.2
       done
+      export ROCR_VISIBLE_DEVICES=$SLURM_LOCALID
       exec ${TEST_DIR:-$(cat /dev/shm/spack-stage/cosma-prefix)/bin}/$TEST_BINARY
 
 mapper:

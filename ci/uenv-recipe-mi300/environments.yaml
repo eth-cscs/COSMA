@@ -9,6 +9,10 @@ gcc-env:
   - cosma@master +rocm +rccl +scalapack +tests +apps
   # pins the whole ROCm stack
   - hip@7.14.0 ^mesa
+  # required by the cmake config of hip, which falls back to the ones of the
+  # system in /opt/rocm if they aren't in the view
+  - hsa-rocr-dev
+  - comgr
   # the dependencies of cosma, as roots for the view (cray-mpich is added by
   # network:mpi), the same packages as cosma's because of unify: true
   - costa
