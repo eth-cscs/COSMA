@@ -927,6 +927,10 @@ int Strategy::n_cols(char label) const {
 
 // enables overlapping and updates the value of the `irregular` variable
 void Strategy::enable_overlapping_comm_and_comp() {
+    // without any steps, there is no communication to overlap
+    if (empty())
+        return;
+
     int last_step = n_steps() - 1;
 
     // if comm and comp are overlapped, then in the last step
