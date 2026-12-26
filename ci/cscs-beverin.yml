@@ -90,6 +90,11 @@ build consumer beverin:
         sleep 0.2
       done
       export ROCR_VISIBLE_DEVICES=$SLURM_LOCALID
+      # set by the view, but it doesn't contain llvm-amdgpu. The HIP runtime
+      # fails to compile its own kernels (hipStreamCreate: out of memory) and
+      # keeps the broken ones in the cache, in ~/.cache/comgr by default.
+      unset HIP_DEVICE_LIB_PATH
+      export AMD_COMGR_CACHE_DIR=/dev/shm/comgr-cache-$CI_JOB_ID
       exec ${TEST_DIR:-$(cat /dev/shm/spack-stage/cosma-prefix)/bin}/$TEST_BINARY
 
 mapper:
