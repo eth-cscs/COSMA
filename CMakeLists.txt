@@ -245,7 +245,11 @@ if(COSMA_WITH_TESTS)
     GIT_TAG        52eb8108c5bdec04579160ae17225d66034bd723 # v1.17.0
     FIND_PACKAGE_ARGS NAMES GTest
   )
+  # static if downloaded, the tests are installed, but googletest isn't
+  set(_build_shared_libs ${BUILD_SHARED_LIBS})
+  set(BUILD_SHARED_LIBS OFF)
   FetchContent_MakeAvailable(googletest)
+  set(BUILD_SHARED_LIBS ${_build_shared_libs})
   add_subdirectory(libs/gtest_mpi)
   enable_testing()
   add_subdirectory(tests)
