@@ -95,28 +95,14 @@ class aligned_allocator {
     pointer allocate(size_type cnt,
                      const void* = nullptr) {
         if (cnt > 0) {
-            pointer ptr;
-            if (!cosma::get_unified_memory()) {
-                ptr = aligned_malloc(cnt);
-	    }
-#if defined(COSMA_USE_UNIFIED_MEMORY)
-            else {
-                hipMalloc(&ptr, cnt * sizeof(T));
-	    }
-#endif
-            return ptr;
+            return aligned_malloc(cnt);
         }
         return nullptr;
     }
 
     void deallocate(pointer p, size_type cnt) {
         if (p) {
-            if (!cosma::get_unified_memory())
-                std::free(p);
-#if defined(COSMA_USE_UNIFIED_MEMORY)
-            else
-                hipFree(p);
-#endif
+            std::free(p);
         }
     }
 

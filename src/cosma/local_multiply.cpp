@@ -111,7 +111,9 @@ gpu::blas_api::StatusType cublas_gemm_wrapper(gpu::blas_api::HandleType handle,
     int ld_a = get_first(trans_a, m, k);
     int ld_b = get_first(trans_b, k, n);
 
-    return gpu::blas_api::cgemm(
+    // not gpu::blas_api::cgemm, it throws unless Tiled-MM's headers are compiled
+    // with TILED_MM_ROCBLAS_HAS_CGEMM. Unified memory is only used with ROCm.
+    return rocblas_cgemm(
         handle,
         op_a,
         op_b,
@@ -314,7 +316,7 @@ void local_multiply(cosma_context<Scalar> *ctx,
 
 #ifdef COSMA_HAVE_GPU
 #ifdef COSMA_USE_UNIFIED_MEMORY
-    if (ctx.unified_memory()) {
+    if (ctx->unified_memory()) {
         PE(multiply_computation_gemm);
         auto status = cublas_gemm_wrapper(
             ctx->get_gpu_context()->get_gpu_context().get_blas_handle(0),

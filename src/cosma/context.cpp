@@ -20,6 +20,7 @@ cosma_context<Scalar>::cosma_context() {
     adapt_to_scalapack_strategy = get_adapt_strategy();
     overlap_comm_and_comp = get_overlap_comm_and_comp();
     pin_host_buffers = get_memory_pinning();
+    use_unified_memory_ = get_unified_memory();
 #ifdef COSMA_HAVE_GPU
     gpu_ctx_ = gpu::make_context<Scalar>(
         gpu_streams(), gpu_max_tile_m(), gpu_max_tile_n(), gpu_max_tile_k());
@@ -36,6 +37,7 @@ cosma_context<Scalar>::cosma_context(size_t cpu_mem_limit,
     adapt_to_scalapack_strategy = get_adapt_strategy();
     overlap_comm_and_comp = get_overlap_comm_and_comp();
     pin_host_buffers = get_memory_pinning();
+    use_unified_memory_ = get_unified_memory();
     memory_pool_.amortization = get_memory_pool_amortization();
     // do not reserve nor resize the memory pool
     // let this just serve as the upper bound when creating a strategy
@@ -43,7 +45,6 @@ cosma_context<Scalar>::cosma_context(size_t cpu_mem_limit,
     // requires memory_pool_.resize(cpu_mem_limit);
 #ifdef COSMA_HAVE_GPU
     gpu_ctx_ = gpu::make_context<Scalar>(streams, tile_m, tile_n, tile_k);
-    use_unified_memory_ = cosma::get_unified_memory();
 #else
     std::cout << "Ignoring parameters in make_context. These parameters only "
                  "used in the CPU version."
@@ -96,6 +97,11 @@ void cosma_context<Scalar>::attach_finalize_hook() {
 template <typename Scalar>
 memory_pool<Scalar> &cosma_context<Scalar>::get_memory_pool() {
     return memory_pool_;
+}
+
+template <typename Scalar>
+bool cosma_context<Scalar>::unified_memory() {
+    return use_unified_memory_;
 }
 
 template <typename Scalar>

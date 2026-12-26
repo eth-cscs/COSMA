@@ -41,6 +41,11 @@ build cosma beverin:
       source /dev/shm/spack-clone/share/spack/setup-env.sh
       bwrap --dev-bind / / --tmpfs ~ -- ./ci/build-rocm.sh
 
+build cosma beverin unified memory:
+  extends: build cosma beverin
+  variables:
+    SPEC: cosma@master +rocm ~rccl +unified_memory +scalapack +tests +apps
+
 build consumer beverin:
   extends: .uenv-runner-beverin-mi300
   stage: consumer
@@ -173,3 +178,29 @@ consumer_multiply:
     SLURM_JOB_NUM_NODES: 1
     SLURM_NTASKS: 8
     TEST_BINARY: consumer.multiply
+
+# the unit tests with the +unified_memory build
+.unified_memory:
+  needs: ["build cosma beverin unified memory"]
+  variables:
+    COSMA_GPU_UNIFIED_MEMORY: 'ON'
+    # the GPU accesses memory allocated with malloc
+    HSA_XNACK: 1
+
+mapper_unified_memory:
+  extends: [mapper, .unified_memory]
+
+pdgemm_unified_memory:
+  extends: [pdgemm, .unified_memory]
+
+multiply_unified_memory:
+  extends: [multiply, .unified_memory]
+
+scalar_matmul_unified_memory:
+  extends: [scalar_matmul, .unified_memory]
+
+multiply_using_layout_unified_memory:
+  extends: [multiply_using_layout, .unified_memory]
+
+finalize_hook_unified_memory:
+  extends: [finalize_hook, .unified_memory]
