@@ -12,7 +12,7 @@ namespace cosma {
 template <typename Scalar>
 struct device_state;
 
-// NCCL (RCCL) communicator, see gpu/nccl_utils.hpp
+// NCCL (RCCL) communicator, see gpu/collectives_nccl.cpp
 struct device_comm;
 
 // nullptr in CPU builds

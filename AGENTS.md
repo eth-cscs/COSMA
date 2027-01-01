@@ -10,8 +10,9 @@ with a drop-in replacement for ScaLAPACK's `p?gemm`.
   (`#include <cosma/multiply.hpp>`). Private ones sit next to the sources
   (`#include "communicator.hpp"` in `src/`, `<communicator.hpp>` in tests,
   miniapps, utils and benchmarks). `multiply.cpp`, `strategy.cpp` and the
-  communicators implement the algorithm. `local_multiply.cpp` and `blas.cpp`
-  do the local GEMM (host BLAS, or Tiled-MM on GPUs).
+  communicators implement the algorithm. `local_multiply.cpp`
+  does the local GEMM: `gemm_cpu.cpp` (host BLAS) or `gpu/gemm_gpu.cpp`
+  (Tiled-MM).
 - ScaLAPACK wrappers, all in `src/` (headers in `src/includes/cosma/`):
   - `pxgemm.cpp` / `pxgemm.h` → `cosma_pxgemm`: overrides `p?gemm` / `p?gemm_`.
     Built only with `BUILD_SHARED_LIBS=ON`.
@@ -130,10 +131,9 @@ a `version(...)` entry with the tarball's sha256 in the spack recipe.
   `pxgemm.h` and `prefixed_pxgemm.h`.
   Every other header is private: in-tree code can include it, but an
   installed header must not.
-  The build options (`COSMA_HAVE_GPU`, ...) are PRIVATE definitions of
-  `cosma`, so no header, public or private, may depend on them: the classes
-  would have another layout in the other targets. Put such code in a source
-  file chosen by `src/CMakeLists.txt`, behind the types and functions of
-  `src/device.hpp`.
+  The GPU build options are not macros: code that depends on them goes into a
+  source file chosen by `src/CMakeLists.txt` (`src/gpu/`, or its CPU/MPI
+  counterpart in `src/`), behind `src/device.hpp`, `src/collectives.hpp`,
+  `local_gemm` or `pinned_buffers`. So every header is the same in every build.
   Dependencies that no installed header needs are linked PRIVATE.
 - Commit subjects: short, imperative, no prefix required.

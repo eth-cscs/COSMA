@@ -1,8 +1,5 @@
 #include "blas.hpp"
 
-// The file is not needed if GPU is used
-#ifdef COSMA_WITH_BLAS
-
 namespace {
 // COSMA uses the 32-bit (LP64) BLAS interface.
 using blas_int = int;
@@ -145,4 +142,3 @@ void gemm(const int M,
 }
 
 } // namespace cosma
-#endif

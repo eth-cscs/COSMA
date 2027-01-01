@@ -30,17 +30,20 @@ endif()
 # The private headers are the same in every build, see device.hpp. What depends
 # on the build options is implemented in the source files chosen here.
 if (COSMA_HAVE_GPU)
-  list(APPEND cosma_src_files gpu/device_state.cpp pinned_buffers.cpp)
+  list(APPEND cosma_src_files
+    gpu/device_state.cpp gpu/gemm_gpu.cpp pinned_buffers.cpp)
 else()
-  list(APPEND cosma_src_files blas.cpp device_state_cpu.cpp pinned_buffers_cpu.cpp)
+  list(APPEND cosma_src_files
+    blas.cpp device_state_cpu.cpp gemm_cpu.cpp pinned_buffers_cpu.cpp)
 endif()
+# NCCL wins if both are enabled
 if (COSMA_HAVE_NCCL)
-  list(APPEND cosma_src_files gpu/nccl_utils.cpp)
+  list(APPEND cosma_src_files gpu/collectives_nccl.cpp)
+elseif (COSMA_WITH_GPU_AWARE_MPI)
+  list(APPEND cosma_src_files
+    gpu/collectives_gpu_aware_mpi.cpp device_comm_none.cpp)
 else()
-  list(APPEND cosma_src_files device_comm_none.cpp)
-endif()
-if (COSMA_WITH_GPU_AWARE_MPI)
-  list(APPEND cosma_src_files gpu/gpu_aware_mpi_utils.cpp)
+  list(APPEND cosma_src_files collectives_mpi.cpp device_comm_none.cpp)
 endif()
 
 add_library(cosma ${cosma_src_files})
@@ -86,10 +89,6 @@ target_link_libraries(cosma
 target_compile_definitions(cosma
   PRIVATE
     $<$<STREQUAL:${COSMA_GPU_BACKEND},ROCM>:__HIP_PLATFORM_HCC__>
-    $<$<BOOL:${COSMA_HAVE_GPU}>:COSMA_HAVE_GPU>
-    $<$<BOOL:${COSMA_HAVE_NCCL}>:COSMA_WITH_NCCL>
-    $<$<BOOL:${COSMA_WITH_GPU_AWARE_MPI}>:COSMA_WITH_GPU_AWARE_MPI>
-    $<$<STREQUAL:${COSMA_GPU_BACKEND},OFF>:COSMA_WITH_BLAS>
     $<$<BOOL:${COSMA_WITH_PROFILING}>:COSMA_WITH_PROFILING>)
 
 list(APPEND INSTALLED_TARGETS_LIST "cosma")

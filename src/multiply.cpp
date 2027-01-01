@@ -1,4 +1,5 @@
 #include <cosma/math_utils.hpp>
+#include "collectives.hpp"
 #include "communicator.hpp"
 #include "local_multiply.hpp"
 #include <cosma/multiply.hpp>
@@ -8,14 +9,6 @@
 #include <costa/grid2grid/transformer.hpp>
 
 #include <complex>
-
-#if defined(COSMA_HAVE_GPU) && defined(COSMA_WITH_NCCL)
-#include "gpu/nccl_utils.hpp"
-#endif
-
-#if defined(COSMA_HAVE_GPU) && defined(COSMA_WITH_GPU_AWARE_MPI)
-#include "gpu/gpu_aware_mpi_utils.hpp"
-#endif
 
 namespace cosma {
 template <typename Scalar>
@@ -370,17 +363,7 @@ void multiply(cosma_context<Scalar> *ctx,
 
     if (strategy.final_step(step) || strategy.empty()) {
         bool copy_c_back = true;
-        bool nccl_enabled = false;
-        bool gpu_aware_mpi_enabled = false;
-
-#ifdef COSMA_WITH_NCCL
-        nccl_enabled = true;
-#endif
-#ifdef COSMA_WITH_GPU_AWARE_MPI
-        gpu_aware_mpi_enabled = true;
-#endif
-
-        if (gpu_aware_mpi_enabled || nccl_enabled) {
+        if (collectives::on_device()) {
             copy_c_back = !(step > 0 && strategy.parallel_step(step-1) && strategy.split_k(step-1));
         }
 
@@ -754,37 +737,15 @@ void parallel(cosma_context<Scalar> *ctx,
     // should own exactly the same data in the expanded matrix.
     if (strategy.split_m(step) || strategy.split_n(step)) {
         // copy the matrix that wasn't divided in this step
-#ifdef COSMA_WITH_NCCL
-        cosma::gpu::nccl_copy(ctx,
-                              P,
-                              original_matrix,
-                              expanded_matrix,
-                              reshuffle_buffer,
-                              size_before_expansion,
-                              total_before_expansion,
-                              new_size,
-                              step);
-#elif COSMA_WITH_GPU_AWARE_MPI
-        cosma::gpu::gpu_aware_mpi_copy(
-                              ctx,
-                              P,
-                              original_matrix,
-                              expanded_matrix,
-                              reshuffle_buffer,
-                              size_before_expansion,
-                              total_before_expansion,
-                              new_size,
-                              step);
-#else
-        comm->copy(P,
-                  original_matrix,
-                  expanded_matrix,
-                  reshuffle_buffer,
-                  size_before_expansion,
-                  total_before_expansion,
-                  new_size,
-                  step);
-#endif
+        collectives::copy(ctx,
+                          P,
+                          original_matrix,
+                          expanded_matrix,
+                          reshuffle_buffer,
+                          size_before_expansion,
+                          total_before_expansion,
+                          new_size,
+                          step);
     }
 
     // if division by k, and we are in the branch where beta > 0, then
@@ -910,51 +871,23 @@ void parallel(cosma_context<Scalar> *ctx,
     // if division by k do additional reduction of C
     if (strategy.split_k(step)) {
         Scalar *reduce_buffer = expanded_mat.reduce_buffer_ptr();
-#ifdef COSMA_WITH_NCCL
-        bool copy_c_back = !strategy.final_step(step+1);
-        cosma::gpu::nccl_reduce(ctx,
-                                P,
-                                expanded_matrix,
-                                original_matrix,
-                                reshuffle_buffer,
-                                reduce_buffer,
-                                size_before_expansion,
-                                total_before_expansion,
-                                size_after_expansion,
-                                total_after_expansion,
-                                beta,
-                                step,
-                                copy_c_back);
-#elif COSMA_WITH_GPU_AWARE_MPI
-        bool copy_c_back = !strategy.final_step(step+1);
-        cosma::gpu::gpu_aware_mpi_reduce(
-                                ctx,
-                                P,
-                                expanded_matrix,
-                                original_matrix,
-                                reshuffle_buffer,
-                                reduce_buffer,
-                                size_before_expansion,
-                                total_before_expansion,
-                                size_after_expansion,
-                                total_after_expansion,
-                                beta,
-                                step,
-                                copy_c_back);
-#else
-        comm->reduce(P,
-                    expanded_matrix,
-                    original_matrix,
-                    reshuffle_buffer,
-                    reduce_buffer,
-                    size_before_expansion,
-                    total_before_expansion,
-                    size_after_expansion,
-                    total_after_expansion,
-                    alpha,
-                    beta,
-                    step);
-#endif
+        // as decided in the final step
+        bool copy_c_back =
+            !(collectives::on_device() && strategy.final_step(step + 1));
+        collectives::reduce(ctx,
+                            P,
+                            expanded_matrix,
+                            original_matrix,
+                            reshuffle_buffer,
+                            reduce_buffer,
+                            size_before_expansion,
+                            total_before_expansion,
+                            size_after_expansion,
+                            total_after_expansion,
+                            alpha,
+                            beta,
+                            step,
+                            copy_c_back);
     }
 
     PE(multiply_other);
