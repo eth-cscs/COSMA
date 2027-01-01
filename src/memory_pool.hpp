@@ -1,12 +1,7 @@
 #pragma once
-#include <cosma/config.hpp>
 #include <vector>
 #include "pinned_buffers.hpp"
 #include "aligned_allocator.hpp"
-
-#ifdef COSMA_HAVE_GPU
-#include <Tiled-MM/device_vector.hpp>
-#endif
 
 namespace cosma {
 template <typename T>
@@ -51,22 +46,12 @@ public:
     // scaling factor for the buffer growth
     double amortization;
 
-#if defined(COSMA_WITH_GPU_AWARE_MPI) || defined(COSMA_WITH_NCCL)
-    void allocate_device_send_buffer(std::size_t size);
-    void allocate_device_receive_buffer(std::size_t size);
-
-    gpu::device_vector<T> device_send_buffer;
-    gpu::device_vector<T> device_receive_buffer;
-#endif
-
 private:
     aligned_vector_t pool_;
     size_t pool_size_ = 0;
     size_t pool_capacity_ = 0;
     size_t n_buffers_ = 0;
-#ifdef COSMA_HAVE_GPU
     pinned_buffers<T> pinned_buffers_list;
-#endif
     bool output = false;
 };
 }

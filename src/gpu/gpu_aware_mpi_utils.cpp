@@ -3,6 +3,7 @@
 
 #include "communicator.hpp"
 #include "context_impl.hpp"
+#include "gpu/device_state.hpp"
 #include "gpu/utils.hpp"
 #include "gpu/gpu_aware_mpi_utils.hpp"
 #include "mpi_mapper.hpp"
@@ -52,13 +53,13 @@ void cosma::gpu::gpu_aware_mpi_copy(
     int n_blocks = size_before[relative_rank].size();
 
     // this will only resize the buffer if not already allocated
-    ctx->internal().mem_pool.allocate_device_receive_buffer(max_block_size);
-    Scalar* d_send_pointer = ctx->internal().mem_pool.device_receive_buffer.data();
+    ctx->internal().device->receive_buffer.resize(max_block_size);
+    Scalar* d_send_pointer = ctx->internal().device->receive_buffer.data();
 
-    ctx->internal().mem_pool.allocate_device_send_buffer(div * max_block_size);
-    Scalar* d_receive_pointer = ctx->internal().mem_pool.device_send_buffer.data();
+    ctx->internal().device->send_buffer.resize(div * max_block_size);
+    Scalar* d_receive_pointer = ctx->internal().device->send_buffer.data();
 
-    auto stream = ctx->internal().gpu_stream.stream();
+    auto stream = ctx->internal().device->stream();
 
     // copy input matrix to device
     gpu::copy_to_device_async(in, d_send_pointer, local_size, stream);
@@ -168,17 +169,17 @@ void cosma::gpu::gpu_aware_mpi_reduce(
     // here is the result of matrix multiplication on GPU
     Scalar* d_LC = LC;
     if (!copy_c_back) {
-        d_LC = ctx->internal().gpu_ctx.get()->get_full_device_buffer_c().data();
+        d_LC = ctx->internal().device->mm_handle->get_full_device_buffer_c().data();
     }
 
     // this will only resize the buffer if not already allocated
-    ctx->internal().mem_pool.allocate_device_send_buffer(div * max_block_size);
-    Scalar* d_reshuffle_buffer = ctx->internal().mem_pool.device_send_buffer.data();
+    ctx->internal().device->send_buffer.resize(div * max_block_size);
+    Scalar* d_reshuffle_buffer = ctx->internal().device->send_buffer.data();
 
-    ctx->internal().mem_pool.allocate_device_receive_buffer(max_block_size);
-    Scalar* d_receive_pointer = ctx->internal().mem_pool.device_receive_buffer.data();
+    ctx->internal().device->receive_buffer.resize(max_block_size);
+    Scalar* d_receive_pointer = ctx->internal().device->receive_buffer.data();
 
-    auto stream = ctx->internal().gpu_stream.stream();
+    auto stream = ctx->internal().device->stream();
 
     // set all to 0s, so that we don't have to pad each block with 0s up to max_block_size
     /*

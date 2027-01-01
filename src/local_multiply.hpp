@@ -1,13 +1,10 @@
 #pragma once
-#include <cosma/config.hpp>
 #include <cosma/context.hpp>
 
-#ifdef COSMA_HAVE_GPU
 namespace gpu {
 template <typename Scalar>
 class mm_handle;
 } // namespace gpu
-#endif
 
 namespace cosma {
 
@@ -56,7 +53,7 @@ void local_multiply(scalar *a,
                     scalar beta,
                     bool copy_c_back);
 
-#ifdef COSMA_HAVE_GPU
+// only defined in GPU builds
 template <typename scalar>
 void local_multiply(gpu::mm_handle<scalar> *gpu_ctx,
                     scalar *a,
@@ -69,5 +66,4 @@ void local_multiply(gpu::mm_handle<scalar> *gpu_ctx,
                     scalar beta,
                     bool pin_host_buffers,
                     bool copy_c_back);
-#endif
 } // namespace cosma

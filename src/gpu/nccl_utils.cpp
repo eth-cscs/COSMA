@@ -2,15 +2,11 @@
 
 #include "communicator.hpp"
 #include "context_impl.hpp"
+#include "gpu/device_state.hpp"
 #include "gpu/utils.hpp"
 #include "gpu/nccl_utils.hpp"
 #include "gpu/nccl_mapper.hpp"
 #include "profiler.hpp"
-
-void cosma::gpu::free_nccl_comm(ncclComm_t nccl_comm) {
-    auto status = ncclCommDestroy(nccl_comm);
-    check_nccl_status(status);
-}
 
 void cosma::gpu::check_nccl_status(ncclResult_t result) {
     if (result != ncclSuccess) {
@@ -19,27 +15,33 @@ void cosma::gpu::check_nccl_status(ncclResult_t result) {
     }
 }
 
-ncclComm_t cosma::gpu::mpi_to_nccl_comm(MPI_Comm comm) {
-    if (comm == MPI_COMM_NULL) {
-        return nullptr;
-    }
+cosma::device_comm::device_comm(MPI_Comm mpi_comm) {
     int my_rank, n_ranks;
-    MPI_Comm_rank(comm, &my_rank);
-    MPI_Comm_size(comm, &n_ranks);
+    MPI_Comm_rank(mpi_comm, &my_rank);
+    MPI_Comm_size(mpi_comm, &n_ranks);
 
     ncclUniqueId id;
     if (my_rank == 0) {
         auto status = ncclGetUniqueId(&id);
-        check_nccl_status(status);
+        gpu::check_nccl_status(status);
     }
 
-    MPI_Bcast(&id, sizeof(id), MPI_BYTE, 0, comm);
+    MPI_Bcast(&id, sizeof(id), MPI_BYTE, 0, mpi_comm);
 
-    ncclComm_t nccl_comm;
-    auto status = ncclCommInitRank(&nccl_comm, n_ranks, id, my_rank);
-    check_nccl_status(status);
+    auto status = ncclCommInitRank(&comm, n_ranks, id, my_rank);
+    gpu::check_nccl_status(status);
+}
 
-    return nccl_comm;
+cosma::device_comm::~device_comm() {
+    auto status = ncclCommDestroy(comm);
+    gpu::check_nccl_status(status);
+}
+
+std::shared_ptr<cosma::device_comm> cosma::make_device_comm(MPI_Comm comm) {
+    if (comm == MPI_COMM_NULL) {
+        return nullptr;
+    }
+    return std::make_shared<device_comm>(comm);
 }
 
 template <typename Scalar>
@@ -55,7 +57,7 @@ void cosma::gpu::nccl_copy(
             size_t step) {
     PE(multiply_communication_other);
     auto mpi_comm = ctx->internal().cosma_comm()->active_comm(step);
-    auto nccl_comm = ctx->internal().cosma_comm()->active_nccl_comm(step);
+    auto nccl_comm = ctx->internal().cosma_comm()->active_device_comm(step)->comm;
 
     int rank = ctx->internal().cosma_comm()->rank();
     int div = ctx->internal().cosma_comm()->get_strategy().divisor(step);
@@ -87,13 +89,13 @@ void cosma::gpu::nccl_copy(
     int n_blocks = size_before[relative_rank].size();
 
     // this will only resize the buffer if not already allocated
-    ctx->internal().mem_pool.allocate_device_receive_buffer(max_block_size);
-    Scalar* d_send_pointer = ctx->internal().mem_pool.device_receive_buffer.data();
+    ctx->internal().device->receive_buffer.resize(max_block_size);
+    Scalar* d_send_pointer = ctx->internal().device->receive_buffer.data();
 
-    ctx->internal().mem_pool.allocate_device_send_buffer(div * max_block_size);
-    Scalar* d_receive_pointer = ctx->internal().mem_pool.device_send_buffer.data();
+    ctx->internal().device->send_buffer.resize(div * max_block_size);
+    Scalar* d_receive_pointer = ctx->internal().device->send_buffer.data();
 
-    auto stream = ctx->internal().gpu_stream.stream();
+    auto stream = ctx->internal().device->stream();
 
     // copy input matrix to device
     gpu::copy_to_device_async(in, d_send_pointer, local_size, stream);
@@ -155,7 +157,7 @@ void cosma::gpu::nccl_reduce(
             bool copy_c_back) {
     PE(multiply_communication_other);
     auto mpi_comm = ctx->internal().cosma_comm()->active_comm(step);
-    auto nccl_comm = ctx->internal().cosma_comm()->active_nccl_comm(step);
+    auto nccl_comm = ctx->internal().cosma_comm()->active_device_comm(step)->comm;
 
     int rank = ctx->internal().cosma_comm()->rank();
     int div = ctx->internal().cosma_comm()->get_strategy().divisor(step);
@@ -198,17 +200,17 @@ void cosma::gpu::nccl_reduce(
     // here is the result of matrix multiplication on GPU
     Scalar* d_LC = LC;
     if (!copy_c_back) {
-        d_LC = ctx->internal().gpu_ctx.get()->get_full_device_buffer_c().data();
+        d_LC = ctx->internal().device->mm_handle->get_full_device_buffer_c().data();
     }
 
     // this will only resize the buffer if not already allocated
-    ctx->internal().mem_pool.allocate_device_send_buffer(div * max_block_size);
-    Scalar* d_reshuffle_buffer = ctx->internal().mem_pool.device_send_buffer.data();
+    ctx->internal().device->send_buffer.resize(div * max_block_size);
+    Scalar* d_reshuffle_buffer = ctx->internal().device->send_buffer.data();
 
-    ctx->internal().mem_pool.allocate_device_receive_buffer(max_block_size);
-    Scalar* d_receive_pointer = ctx->internal().mem_pool.device_receive_buffer.data();
+    ctx->internal().device->receive_buffer.resize(max_block_size);
+    Scalar* d_receive_pointer = ctx->internal().device->receive_buffer.data();
 
-    auto stream = ctx->internal().gpu_stream.stream();
+    auto stream = ctx->internal().device->stream();
 
     // set all to 0s, so that we don't have to pad each block with 0s up to max_block_size
     /*

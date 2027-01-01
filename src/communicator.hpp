@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <iostream>
+#include <memory>
 #include <mpi.h>
 #include <stdlib.h>
 #include <tuple>
@@ -11,13 +12,7 @@
 #include <cosma/strategy.hpp>
 #include <cosma/context.hpp>
 
-#if defined(COSMA_WITH_NCCL) && defined(TILED_MM_CUDA)
-#include <nccl.h>
-#endif
-
-#if defined(COSMA_WITH_NCCL) && defined(TILED_MM_ROCM)
-#include <rccl/rccl.h>
-#endif
+#include "device.hpp"
 
 namespace cosma {
 
@@ -199,10 +194,8 @@ class communicator {
 
     // communicator active in step
     MPI_Comm active_comm(int step);
-#ifdef COSMA_WITH_NCCL
-    // nccl communicator active in step
-    ncclComm_t active_nccl_comm(int step);
-#endif
+    // nccl communicator active in step, nullptr in builds without nccl
+    device_comm *active_device_comm(int step);
     MPI_Comm full_comm();
 
     // size of the initial communicator
@@ -245,11 +238,8 @@ class communicator {
     // hierarchy of communicators used throughout the algorithm
     std::vector<MPI_Comm> comm_ring_;
     std::vector<MPI_Comm> comm_subproblem_;
-    // equivalents of mpi communicators, but for nccl
-#ifdef COSMA_WITH_NCCL
-    std::vector<ncclComm_t> nccl_comm_ring_;
-    std::vector<ncclComm_t> nccl_comm_subproblem_;
-#endif
+    // equivalents of comm_ring_ for nccl, nullptrs in builds without nccl
+    std::vector<std::shared_ptr<device_comm>> device_comm_ring_;
     int rank_;
     const Strategy strategy_;
     std::vector<int> step_to_comm_index_;

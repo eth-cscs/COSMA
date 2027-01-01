@@ -1,11 +1,9 @@
 #pragma once
-#include <cosma/config.hpp>
-
-#ifdef COSMA_HAVE_GPU
+#include <cstddef>
 #include <unordered_map>
-#include <complex>
 
-// container of pinned buffers
+// container of pinned buffers, does nothing in CPU builds
+// (pinned_buffers_cpu.cpp)
 template <typename T>
 struct pinned_buffers {
     std::unordered_map<T*, std::size_t> list;
@@ -14,4 +12,3 @@ struct pinned_buffers {
 
     void clear();
 };
-#endif

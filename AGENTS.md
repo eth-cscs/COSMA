@@ -127,9 +127,13 @@ a `version(...)` entry with the tarball's sha256 in the spack recipe.
   target's `FILE_SET HEADERS` in `src/CMakeLists.txt`; only those are
   installed: the include closure of
   `multiply.hpp`/`cinterface.hpp` for `cosma`, `cosma_pxgemm.hpp`,
-  `pxgemm.h`, `prefixed_pxgemm.h`, and the generated `cosma/config.hpp`.
+  `pxgemm.h` and `prefixed_pxgemm.h`.
   Every other header is private: in-tree code can include it, but an
-  installed header must not. Build options that change a public class
-  layout go into `config.hpp.in`, not into PUBLIC compile definitions.
+  installed header must not.
+  The build options (`COSMA_HAVE_GPU`, ...) are PRIVATE definitions of
+  `cosma`, so no header, public or private, may depend on them: the classes
+  would have another layout in the other targets. Put such code in a source
+  file chosen by `src/CMakeLists.txt`, behind the types and functions of
+  `src/device.hpp`.
   Dependencies that no installed header needs are linked PRIVATE.
 - Commit subjects: short, imperative, no prefix required.

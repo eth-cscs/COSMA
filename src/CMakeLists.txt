@@ -17,38 +17,31 @@ set(cosma_src_files
   cinterface.cpp
   environment_variables.cpp)
 
-if (COSMA_GPU_BACKEND MATCHES "OFF")
-	LIST(APPEND cosma_src_files blas.cpp)
-endif ()
-
-if (COSMA_GPU_BACKEND MATCHES "ROCM" OR COSMA_GPU_BACKEND MATCHES "CUDA")
-  list(APPEND cosma_src_files "pinned_buffers.cpp")
-  if (COSMA_WITH_NCCL OR COSMA_WITH_RCCL)
-    list(APPEND cosma_src_files "gpu/nccl_utils.cpp")
-  endif()
-  if (COSMA_WITH_GPU_AWARE_MPI)
-    list(APPEND cosma_src_files "gpu/gpu_aware_mpi_utils.cpp")
-  endif()
-endif()
-
-# build options that change the public headers, see config.hpp.in
+set(COSMA_HAVE_GPU OFF)
 if (COSMA_GPU_BACKEND MATCHES "CUDA|ROCM")
-  set(COSMA_CONFIG_HAVE_GPU 1)
-else()
-  set(COSMA_CONFIG_HAVE_GPU 0)
+  set(COSMA_HAVE_GPU ON)
 endif()
+# RCCL has the API of NCCL and uses the same sources
+set(COSMA_HAVE_NCCL OFF)
 if (COSMA_WITH_NCCL OR COSMA_WITH_RCCL)
-  set(COSMA_CONFIG_WITH_NCCL 1)
+  set(COSMA_HAVE_NCCL ON)
+endif()
+
+# The private headers are the same in every build, see device.hpp. What depends
+# on the build options is implemented in the source files chosen here.
+if (COSMA_HAVE_GPU)
+  list(APPEND cosma_src_files gpu/device_state.cpp pinned_buffers.cpp)
 else()
-  set(COSMA_CONFIG_WITH_NCCL 0)
+  list(APPEND cosma_src_files blas.cpp device_state_cpu.cpp pinned_buffers_cpu.cpp)
+endif()
+if (COSMA_HAVE_NCCL)
+  list(APPEND cosma_src_files gpu/nccl_utils.cpp)
+else()
+  list(APPEND cosma_src_files device_comm_none.cpp)
 endif()
 if (COSMA_WITH_GPU_AWARE_MPI)
-  set(COSMA_CONFIG_WITH_GPU_AWARE_MPI 1)
-else()
-  set(COSMA_CONFIG_WITH_GPU_AWARE_MPI 0)
+  list(APPEND cosma_src_files gpu/gpu_aware_mpi_utils.cpp)
 endif()
-set(cosma_generated_include_dir "${cosma_BINARY_DIR}/include")
-configure_file(config.hpp.in "${cosma_generated_include_dir}/cosma/config.hpp" @ONLY)
 
 add_library(cosma ${cosma_src_files})
 
@@ -57,7 +50,7 @@ add_library(cosma ${cosma_src_files})
 # sources (src/) are private and only reachable from inside the build tree.
 target_sources(cosma PUBLIC
   FILE_SET HEADERS
-  BASE_DIRS "${CMAKE_CURRENT_SOURCE_DIR}/includes" "${cosma_generated_include_dir}"
+  BASE_DIRS "${CMAKE_CURRENT_SOURCE_DIR}/includes"
   FILES
     includes/cosma/buffer.hpp
     includes/cosma/cinterface.hpp
@@ -69,8 +62,7 @@ target_sources(cosma PUBLIC
     includes/cosma/math_utils.hpp
     includes/cosma/matrix.hpp
     includes/cosma/multiply.hpp
-    includes/cosma/strategy.hpp
-    "${cosma_generated_include_dir}/cosma/config.hpp")
+    includes/cosma/strategy.hpp)
 
 # in-tree code (tests, miniapps, benchmarks) may use the private headers too
 target_include_directories(cosma PUBLIC
@@ -85,7 +77,7 @@ target_link_libraries(cosma
     MPI::MPI_CXX
     costa::costa
   PRIVATE
-    $<$<BOOL:${COSMA_CONFIG_HAVE_GPU}>:Tiled-MM::Tiled-MM>
+    $<$<BOOL:${COSMA_HAVE_GPU}>:Tiled-MM::Tiled-MM>
     $<$<STREQUAL:${COSMA_GPU_BACKEND},OFF>:cosma::blas>
     $<TARGET_NAME_IF_EXISTS:cosma::nccl>
     $<TARGET_NAME_IF_EXISTS:roc::rccl>
@@ -94,10 +86,9 @@ target_link_libraries(cosma
 target_compile_definitions(cosma
   PRIVATE
     $<$<STREQUAL:${COSMA_GPU_BACKEND},ROCM>:__HIP_PLATFORM_HCC__>
-    # also set by cosma/config.hpp, for the sources that test them first
-    $<$<BOOL:${COSMA_CONFIG_HAVE_GPU}>:COSMA_HAVE_GPU>
-    $<$<BOOL:${COSMA_CONFIG_WITH_NCCL}>:COSMA_WITH_NCCL>
-    $<$<BOOL:${COSMA_CONFIG_WITH_GPU_AWARE_MPI}>:COSMA_WITH_GPU_AWARE_MPI>
+    $<$<BOOL:${COSMA_HAVE_GPU}>:COSMA_HAVE_GPU>
+    $<$<BOOL:${COSMA_HAVE_NCCL}>:COSMA_WITH_NCCL>
+    $<$<BOOL:${COSMA_WITH_GPU_AWARE_MPI}>:COSMA_WITH_GPU_AWARE_MPI>
     $<$<STREQUAL:${COSMA_GPU_BACKEND},OFF>:COSMA_WITH_BLAS>
     $<$<BOOL:${COSMA_WITH_PROFILING}>:COSMA_WITH_PROFILING>)
 
@@ -119,8 +110,6 @@ if(COSMA_SCALAPACK)
       PUBLIC cosma::scalapack
       PRIVATE
         cosma
-        # cosma_pxgemm.cpp uses the private memory_pool.hpp
-        $<$<BOOL:${COSMA_CONFIG_HAVE_GPU}>:Tiled-MM::Tiled-MM>
         $<$<BOOL:${COSMA_WITH_PROFILING}>:semiprof::semiprof>)
     target_compile_definitions(cosma_pxgemm_cpp
       PRIVATE $<$<BOOL:${COSMA_WITH_PROFILING}>:COSMA_WITH_PROFILING>)

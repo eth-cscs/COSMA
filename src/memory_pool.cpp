@@ -157,31 +157,15 @@ void cosma::memory_pool<T>::pin(T* ptr, std::size_t size) {
     }
     // check if it's aligned
     assert(alignment <=0 || aligned_allocator<T>::get_alignment_padding(size) == 0);
-#ifdef COSMA_HAVE_GPU
     if (!already_pinned) {
         pinned_buffers_list.add(ptr, size);
     }
-#endif
 }
 
 template <typename T>
 void cosma::memory_pool<T>::unpin_all() {
-#ifdef COSMA_HAVE_GPU
     pinned_buffers_list.clear();
-#endif
 }
-
-#if defined(COSMA_WITH_GPU_AWARE_MPI) || defined(COSMA_WITH_NCCL)
-template <typename T>
-void cosma::memory_pool<T>::allocate_device_send_buffer(std::size_t size) {
-    device_send_buffer.resize(size);
-}
-
-template <typename T>
-void cosma::memory_pool<T>::allocate_device_receive_buffer(std::size_t size) {
-    device_receive_buffer.resize(size);
-}
-#endif
 
 template class cosma::memory_pool<double>;
 template class cosma::memory_pool<float>;

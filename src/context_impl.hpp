@@ -1,20 +1,15 @@
 #pragma once
 // Private: the implementation of cosma_context, for COSMA's own sources.
-#include <cosma/config.hpp>
 #include <cosma/context.hpp>
 #include <cosma/strategy.hpp>
 
 #include "communicator.hpp"
+#include "device.hpp"
 #include "memory_pool.hpp"
 
 #include <memory>
 
 #include <mpi.h>
-
-#ifdef COSMA_HAVE_GPU
-#include <Tiled-MM/device_stream.hpp>
-#include <Tiled-MM/tiled_mm.hpp>
-#endif
 
 namespace cosma {
 
@@ -33,13 +28,9 @@ struct cosma_context<Scalar>::impl {
 
     communicator *cosma_comm() { return prev_cosma_comm.get(); }
 
-#if defined(COSMA_WITH_GPU_AWARE_MPI) || defined(COSMA_WITH_NCCL)
-    gpu::device_stream gpu_stream;
-#endif
     memory_pool<Scalar> mem_pool;
-#ifdef COSMA_HAVE_GPU
-    std::unique_ptr<gpu::mm_handle<Scalar>> gpu_ctx;
-#endif
+    // nullptr in CPU builds
+    std::shared_ptr<device_state<Scalar>> device;
     long long cpu_memory_limit;
     bool output = false;
 

@@ -4,6 +4,8 @@
 #include <cosma/interval.hpp>
 #include <cosma/context.hpp>
 
+#include "device.hpp"
+
 #include <mpi.h>
 
 #if defined(TILED_MM_CUDA)
@@ -17,12 +19,19 @@
 #endif
 
 namespace cosma {
+
+// NCCL communicator with the ranks of an MPI communicator
+struct device_comm {
+    explicit device_comm(MPI_Comm mpi_comm);
+    ~device_comm();
+    device_comm(const device_comm &) = delete;
+    device_comm &operator=(const device_comm &) = delete;
+
+    ncclComm_t comm;
+};
+
 namespace gpu {
     void check_nccl_status(ncclResult_t result);
-
-    ncclComm_t mpi_to_nccl_comm(MPI_Comm comm);
-
-    void free_nccl_comm(ncclComm_t nccl_comm);
 
     template <typename Scalar>
     void nccl_copy(

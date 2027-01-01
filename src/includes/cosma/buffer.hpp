@@ -1,5 +1,4 @@
 #pragma once
-#include <cosma/config.hpp>
 #include <cosma/interval.hpp>
 #include <cosma/layout.hpp>
 #include <cosma/mapper.hpp>

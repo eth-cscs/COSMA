@@ -4,7 +4,7 @@
 #include "timer.hpp"
 
 #ifdef COSMA_HAVE_GPU
-#include <Tiled-MM/tiled_mm.hpp>
+#include "gpu/device_state.hpp"
 #include <Tiled-MM/util.hpp>
 #endif
 
@@ -183,7 +183,7 @@ void local_multiply(cosma_context<Scalar> *ctx,
     PL();
 
     PE(multiply_computation_gemm);
-    local_multiply(ctx->internal().gpu_ctx.get(),
+    local_multiply(ctx->internal().device->mm_handle.get(),
                    matrixA,
                    matrixB,
                    matrixC,

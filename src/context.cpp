@@ -16,13 +16,11 @@ cosma_context<Scalar>::impl::impl(long long cpu_mem_limit,
                                   int tile_m,
                                   int tile_n,
                                   int tile_k)
-    : cpu_memory_limit(cpu_mem_limit) {
+    : device(make_device_state<Scalar>(streams, tile_m, tile_n, tile_k))
+    , cpu_memory_limit(cpu_mem_limit) {
     mem_pool.amortization = get_memory_pool_amortization();
     // do not reserve nor resize the memory pool: cpu_memory_limit is only the
     // upper bound when creating a strategy, the problem might need much less
-#ifdef COSMA_HAVE_GPU
-    gpu_ctx = gpu::make_context<Scalar>(streams, tile_m, tile_n, tile_k);
-#endif
 }
 
 template <typename Scalar>
@@ -107,12 +105,10 @@ void cosma_context<Scalar>::impl::register_state(MPI_Comm comm,
         }
     }
 
-#ifdef COSMA_HAVE_GPU
     if (!prev_cosma_comm->is_idle() && !mem_pool.resized && same_comm &&
         strategy == prev_strategy) {
         mem_pool.already_pinned = true;
     }
-#endif
 }
 
 // cosma_context
