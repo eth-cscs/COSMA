@@ -1,5 +1,5 @@
-#include <cosma/local_multiply.hpp>
-#include <cosma/timer.hpp>
+#include <local_multiply.hpp>
+#include <timer.hpp>
 
 #include <algorithm>
 #include <chrono>

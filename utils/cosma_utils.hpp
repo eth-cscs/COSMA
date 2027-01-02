@@ -1,7 +1,7 @@
 #include <algorithm>
 #include <cctype>
-#include <cosma/local_multiply.hpp>
-#include <cosma/mpi_mapper.hpp>
+#include <local_multiply.hpp>
+#include <mpi_mapper.hpp>
 #include <cosma/multiply.hpp>
 #include <cstdlib>
 #include <fstream>

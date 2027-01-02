@@ -5,6 +5,7 @@
 #include <mpi.h>
 
 #include "../utils/cosma_utils.hpp"
+#include <context_impl.hpp>
 
 // Checks that the cached communicator of a context that outlives MPI_Finalize
 // is released during MPI_Finalize. This has to be observed from within
@@ -17,7 +18,7 @@ bool comm_released = false;
 // Attached before any COSMA call, this one runs after COSMA's finalize hook.
 int check_comm_released(MPI_Comm, int, void *attr_val, void *) {
     auto *ctx = static_cast<cosma_context<double> *>(attr_val);
-    comm_released = ctx->get_cosma_comm() == nullptr;
+    comm_released = ctx->internal().cosma_comm() == nullptr;
     return MPI_SUCCESS;
 }
 
@@ -66,7 +67,7 @@ int main(int argc, char **argv) {
         MPI_Abort(MPI_COMM_WORLD, 1);
     }
 
-    if (ctx->get_cosma_comm() == nullptr) {
+    if (ctx->internal().cosma_comm() == nullptr) {
         std::cerr << "rank " << rank << ": no communicator cached before "
                   << "MPI_Finalize" << std::endl;
         MPI_Abort(MPI_COMM_WORLD, 1);

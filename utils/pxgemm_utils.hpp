@@ -9,13 +9,13 @@
 #include <vector>
 
 // from cosma
-#include <cosma/blacs.hpp>
+#include <blacs.hpp>
 #include <cosma/context.hpp>
 #include <cosma/cosma_pxgemm.hpp>
-#include <cosma/profiler.hpp>
-#include <cosma/pxgemm_params.hpp>
-#include <cosma/random_generator.hpp>
-#include <cosma/scalapack.hpp>
+#include <profiler.hpp>
+#include <pxgemm_params.hpp>
+#include <random_generator.hpp>
+#include <scalapack.hpp>
 
 // random number generator
 // we cast them to ints, so that we can more easily test them
