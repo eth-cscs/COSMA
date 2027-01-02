@@ -39,6 +39,8 @@ COSMA can take advantage of fast GPU-to-GPU interconnects like NV-Links, through
     - `export MPICH_RDMA_ENABLED_CUDA=1`
     - `export MPICH_GPU_SUPPORT_ENABLED=1`
 
+These options are mutually exclusive: `cmake` stops with an error if NCCL (RCCL) and GPU-aware MPI are both enabled.
+
 ## Building COSMA on Cray Systems
 
 There are already prepared scripts for loading the necessary dependencies for COSMA on Cray-Systems:

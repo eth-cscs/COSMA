@@ -36,7 +36,7 @@ else()
   list(APPEND cosma_src_files
     blas.cpp device_state_cpu.cpp gemm_cpu.cpp pinned_buffers_cpu.cpp)
 endif()
-# NCCL wins if both are enabled
+# at most one of the two is enabled, see the top-level CMakeLists.txt
 if (COSMA_HAVE_NCCL)
   list(APPEND cosma_src_files gpu/collectives_nccl.cpp)
 elseif (COSMA_WITH_GPU_AWARE_MPI)

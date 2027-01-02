@@ -67,6 +67,9 @@ class Cosma(CMakePackage):
     with when("+rocm"):
         variant("rccl", default=False, description="Use rocm rccl")
 
+    conflicts("+gpu_direct", when="+nccl", msg="GPU-aware MPI and NCCL are mutually exclusive")
+    conflicts("+gpu_direct", when="+rccl", msg="GPU-aware MPI and RCCL are mutually exclusive")
+
     depends_on("cxx", type="build")
     depends_on("c", type="build")
     depends_on("fortran", type="build")
