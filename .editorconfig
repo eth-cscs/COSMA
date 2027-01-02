@@ -1,0 +1,6 @@
+# C++ formatting is defined in .clang-format, keep indent_size in sync with it.
+root = true
+
+[*.{cpp,hpp,h}]
+indent_style = space
+indent_size = 4
