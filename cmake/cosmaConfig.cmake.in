@@ -32,13 +32,13 @@ if(NOT TARGET cosma::cosma)
     endif()
 
     if (_cosma_static AND ("@COSMA_GPU_BACKEND@" STREQUAL "CUDA" OR "@COSMA_GPU_BACKEND@" STREQUAL "ROCM"))
-      if (${COSMA_BLAS} STREQUAL "CUDA")
+      if ("@COSMA_GPU_BACKEND@" STREQUAL "CUDA")
         find_dependency(CUDAToolkit)
       else()
         find_dependency(hip)
       endif()
 
-      set(TILEMM_GPU_BACKEND "@COSMA_GPU_BACKEND@" CACHE STRING FORCE "")
+      set(TILEMM_GPU_BACKEND "@COSMA_GPU_BACKEND@" CACHE STRING "" FORCE)
       find_dependency(Tiled-MM)
 
       if ("@COSMA_WITH_NCCL@")

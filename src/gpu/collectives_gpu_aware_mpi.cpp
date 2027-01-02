@@ -1,16 +1,18 @@
 #include <complex>
 #include <iostream>
 
+#include "collectives.hpp"
 #include "communicator.hpp"
 #include "context_impl.hpp"
 #include "gpu/device_state.hpp"
 #include "gpu/utils.hpp"
-#include "gpu/gpu_aware_mpi_utils.hpp"
 #include "mpi_mapper.hpp"
 #include "profiler.hpp"
 
+bool cosma::collectives::on_device() { return true; }
+
 template <typename Scalar>
-void cosma::gpu::gpu_aware_mpi_copy(
+void cosma::collectives::copy(
             cosma_context<Scalar> *ctx,
             Interval &P,
             Scalar * in, // original_matrix
@@ -111,7 +113,7 @@ void cosma::gpu::gpu_aware_mpi_copy(
 }
 
 template <typename Scalar>
-void cosma::gpu::gpu_aware_mpi_reduce(
+void cosma::collectives::reduce(
             cosma_context<Scalar> *ctx,
             Interval &P,
             Scalar *LC, // expanded_matrix
@@ -122,6 +124,7 @@ void cosma::gpu::gpu_aware_mpi_reduce(
             std::vector<int> &c_total_current,
             std::vector<std::vector<int>> &c_expanded,
             std::vector<int> &c_total_expanded,
+            Scalar alpha,
             Scalar beta,
             size_t step,
             bool copy_c_back) {
@@ -246,8 +249,8 @@ void cosma::gpu::gpu_aware_mpi_reduce(
     PL();
 }
 
-// template instantiation for gpu_aware_mpi_reduce
-template void cosma::gpu::gpu_aware_mpi_reduce<float>(
+// template instantiation for reduce
+template void cosma::collectives::reduce<float>(
             cosma_context<float> *ctx,
             Interval &P,
             float *LC, // expanded_matrix
@@ -258,11 +261,12 @@ template void cosma::gpu::gpu_aware_mpi_reduce<float>(
             std::vector<int> &c_total_current,
             std::vector<std::vector<int>> &c_expanded,
             std::vector<int> &c_total_expanded,
+            float alpha,
             float beta,
             size_t step,
             bool copy_c_back);
 
-template void cosma::gpu::gpu_aware_mpi_reduce<double>(
+template void cosma::collectives::reduce<double>(
             cosma_context<double> *ctx,
             Interval &P,
             double *LC, // expanded_matrix
@@ -273,11 +277,12 @@ template void cosma::gpu::gpu_aware_mpi_reduce<double>(
             std::vector<int> &c_total_current,
             std::vector<std::vector<int>> &c_expanded,
             std::vector<int> &c_total_expanded,
+            double alpha,
             double beta,
             size_t step,
             bool copy_c_back);
 
-template void cosma::gpu::gpu_aware_mpi_reduce<std::complex<float>>(
+template void cosma::collectives::reduce<std::complex<float>>(
             cosma_context<std::complex<float>> *ctx,
             Interval &P,
             std::complex<float> *LC, // expanded_matrix
@@ -288,11 +293,12 @@ template void cosma::gpu::gpu_aware_mpi_reduce<std::complex<float>>(
             std::vector<int> &c_total_current,
             std::vector<std::vector<int>> &c_expanded,
             std::vector<int> &c_total_expanded,
+            std::complex<float> alpha,
             std::complex<float> beta,
             size_t step,
             bool copy_c_back);
 
-template void cosma::gpu::gpu_aware_mpi_reduce<std::complex<double>>(
+template void cosma::collectives::reduce<std::complex<double>>(
             cosma_context<std::complex<double>> *ctx,
             Interval &P,
             std::complex<double> *LC, // expanded_matrix
@@ -303,12 +309,13 @@ template void cosma::gpu::gpu_aware_mpi_reduce<std::complex<double>>(
             std::vector<int> &c_total_current,
             std::vector<std::vector<int>> &c_expanded,
             std::vector<int> &c_total_expanded,
+            std::complex<double> alpha,
             std::complex<double> beta,
             size_t step,
             bool copy_c_back);
 
-// template instantiation for gpu_aware_mpi_copy
-template void cosma::gpu::gpu_aware_mpi_copy<float>(
+// template instantiation for copy
+template void cosma::collectives::copy<float>(
             cosma_context<float> *ctx,
             Interval &P,
             float * in, // original_matrix
@@ -319,7 +326,7 @@ template void cosma::gpu::gpu_aware_mpi_copy<float>(
             int total_after,
             size_t step);
 
-template void cosma::gpu::gpu_aware_mpi_copy<double>(
+template void cosma::collectives::copy<double>(
             cosma_context<double> *ctx,
             Interval &P,
             double * in, // original_matrix
@@ -330,7 +337,7 @@ template void cosma::gpu::gpu_aware_mpi_copy<double>(
             int total_after,
             size_t step);
 
-template void cosma::gpu::gpu_aware_mpi_copy<std::complex<float>>(
+template void cosma::collectives::copy<std::complex<float>>(
             cosma_context<std::complex<float>> *ctx,
             Interval &P,
             std::complex<float> * in, // original_matrix
@@ -341,7 +348,7 @@ template void cosma::gpu::gpu_aware_mpi_copy<std::complex<float>>(
             int total_after,
             size_t step);
 
-template void cosma::gpu::gpu_aware_mpi_copy<std::complex<double>>(
+template void cosma::collectives::copy<std::complex<double>>(
             cosma_context<std::complex<double>> *ctx,
             Interval &P,
             std::complex<double> * in, // original_matrix

@@ -1,41 +1,50 @@
 #include <iostream>
 
+#include "collectives.hpp"
 #include "communicator.hpp"
 #include "context_impl.hpp"
 #include "gpu/device_state.hpp"
 #include "gpu/utils.hpp"
-#include "gpu/nccl_utils.hpp"
 #include "gpu/nccl_mapper.hpp"
 #include "profiler.hpp"
 
-void cosma::gpu::check_nccl_status(ncclResult_t result) {
+namespace {
+void check_nccl_status(ncclResult_t result) {
     if (result != ncclSuccess) {
         std::cerr << "[NCCL ERROR]: " << ncclGetErrorString(result) << std::endl;
         throw(std::runtime_error("NCCL ERROR"));
     }
 }
+} // namespace
 
-cosma::device_comm::device_comm(MPI_Comm mpi_comm) {
-    int my_rank, n_ranks;
-    MPI_Comm_rank(mpi_comm, &my_rank);
-    MPI_Comm_size(mpi_comm, &n_ranks);
+// NCCL communicator with the ranks of an MPI communicator
+struct cosma::device_comm {
+    explicit device_comm(MPI_Comm mpi_comm) {
+        int my_rank, n_ranks;
+        MPI_Comm_rank(mpi_comm, &my_rank);
+        MPI_Comm_size(mpi_comm, &n_ranks);
 
-    ncclUniqueId id;
-    if (my_rank == 0) {
-        auto status = ncclGetUniqueId(&id);
-        gpu::check_nccl_status(status);
+        ncclUniqueId id;
+        if (my_rank == 0) {
+            auto status = ncclGetUniqueId(&id);
+            check_nccl_status(status);
+        }
+
+        MPI_Bcast(&id, sizeof(id), MPI_BYTE, 0, mpi_comm);
+
+        auto status = ncclCommInitRank(&comm, n_ranks, id, my_rank);
+        check_nccl_status(status);
     }
 
-    MPI_Bcast(&id, sizeof(id), MPI_BYTE, 0, mpi_comm);
+    ~device_comm() {
+        auto status = ncclCommDestroy(comm);
+        check_nccl_status(status);
+    }
+    device_comm(const device_comm &) = delete;
+    device_comm &operator=(const device_comm &) = delete;
 
-    auto status = ncclCommInitRank(&comm, n_ranks, id, my_rank);
-    gpu::check_nccl_status(status);
-}
-
-cosma::device_comm::~device_comm() {
-    auto status = ncclCommDestroy(comm);
-    gpu::check_nccl_status(status);
-}
+    ncclComm_t comm;
+};
 
 std::shared_ptr<cosma::device_comm> cosma::make_device_comm(MPI_Comm comm) {
     if (comm == MPI_COMM_NULL) {
@@ -44,8 +53,10 @@ std::shared_ptr<cosma::device_comm> cosma::make_device_comm(MPI_Comm comm) {
     return std::make_shared<device_comm>(comm);
 }
 
+bool cosma::collectives::on_device() { return true; }
+
 template <typename Scalar>
-void cosma::gpu::nccl_copy(
+void cosma::collectives::copy(
             cosma_context<Scalar> *ctx,
             Interval &P,
             Scalar * in, // original_matrix
@@ -103,7 +114,7 @@ void cosma::gpu::nccl_copy(
     PL();
 
     PE(multiply_communication_copy);
-    auto nccl_type = nccl_mapper<Scalar>::getType();
+    auto nccl_type = gpu::nccl_mapper<Scalar>::getType();
     int block_size = max_block_size;
     if (is_complex<Scalar>()) {
         block_size *= 2;
@@ -141,7 +152,7 @@ void cosma::gpu::nccl_copy(
 }
 
 template <typename Scalar>
-void cosma::gpu::nccl_reduce(
+void cosma::collectives::reduce(
             cosma_context<Scalar> *ctx,
             Interval &P,
             Scalar *LC, // expanded_matrix
@@ -152,6 +163,7 @@ void cosma::gpu::nccl_reduce(
             std::vector<int> &c_total_current,
             std::vector<std::vector<int>> &c_expanded,
             std::vector<int> &c_total_expanded,
+            Scalar alpha,
             Scalar beta,
             size_t step,
             bool copy_c_back) {
@@ -254,7 +266,7 @@ void cosma::gpu::nccl_reduce(
     PL();
 
     PE(multiply_communication_reduce);
-    auto nccl_type = nccl_mapper<Scalar>::getType();
+    auto nccl_type = gpu::nccl_mapper<Scalar>::getType();
     int block_size = max_block_size;
     if (is_complex<Scalar>()) {
         block_size *= 2;
@@ -282,8 +294,8 @@ void cosma::gpu::nccl_reduce(
     PL();
 }
 
-// template instantiation for nccl_reduce
-template void cosma::gpu::nccl_reduce<float>(
+// template instantiation for reduce
+template void cosma::collectives::reduce<float>(
             cosma_context<float> *ctx,
             Interval &P,
             float *LC, // expanded_matrix
@@ -294,11 +306,12 @@ template void cosma::gpu::nccl_reduce<float>(
             std::vector<int> &c_total_current,
             std::vector<std::vector<int>> &c_expanded,
             std::vector<int> &c_total_expanded,
+            float alpha,
             float beta,
             size_t step,
             bool copy_c_back);
 
-template void cosma::gpu::nccl_reduce<double>(
+template void cosma::collectives::reduce<double>(
             cosma_context<double> *ctx,
             Interval &P,
             double *LC, // expanded_matrix
@@ -309,11 +322,12 @@ template void cosma::gpu::nccl_reduce<double>(
             std::vector<int> &c_total_current,
             std::vector<std::vector<int>> &c_expanded,
             std::vector<int> &c_total_expanded,
+            double alpha,
             double beta,
             size_t step,
             bool copy_c_back);
 
-template void cosma::gpu::nccl_reduce<std::complex<float>>(
+template void cosma::collectives::reduce<std::complex<float>>(
             cosma_context<std::complex<float>> *ctx,
             Interval &P,
             std::complex<float> *LC, // expanded_matrix
@@ -324,11 +338,12 @@ template void cosma::gpu::nccl_reduce<std::complex<float>>(
             std::vector<int> &c_total_current,
             std::vector<std::vector<int>> &c_expanded,
             std::vector<int> &c_total_expanded,
+            std::complex<float> alpha,
             std::complex<float> beta,
             size_t step,
             bool copy_c_back);
 
-template void cosma::gpu::nccl_reduce<std::complex<double>>(
+template void cosma::collectives::reduce<std::complex<double>>(
             cosma_context<std::complex<double>> *ctx,
             Interval &P,
             std::complex<double> *LC, // expanded_matrix
@@ -339,12 +354,13 @@ template void cosma::gpu::nccl_reduce<std::complex<double>>(
             std::vector<int> &c_total_current,
             std::vector<std::vector<int>> &c_expanded,
             std::vector<int> &c_total_expanded,
+            std::complex<double> alpha,
             std::complex<double> beta,
             size_t step,
             bool copy_c_back);
 
-// template instantiation for nccl_copy
-template void cosma::gpu::nccl_copy<float>(
+// template instantiation for copy
+template void cosma::collectives::copy<float>(
             cosma_context<float> *ctx,
             Interval &P,
             float * in, // original_matrix
@@ -354,7 +370,7 @@ template void cosma::gpu::nccl_copy<float>(
             std::vector<int> &total_before,
             int total_after,
             size_t step);
-template void cosma::gpu::nccl_copy<double>(
+template void cosma::collectives::copy<double>(
             cosma_context<double> *ctx,
             Interval &P,
             double * in, // original_matrix
@@ -364,7 +380,7 @@ template void cosma::gpu::nccl_copy<double>(
             std::vector<int> &total_before,
             int total_after,
             size_t step);
-template void cosma::gpu::nccl_copy<std::complex<float>>(
+template void cosma::collectives::copy<std::complex<float>>(
             cosma_context<std::complex<float>> *ctx,
             Interval &P,
             std::complex<float> * in, // original_matrix
@@ -375,7 +391,7 @@ template void cosma::gpu::nccl_copy<std::complex<float>>(
             int total_after,
             size_t step);
 
-template void cosma::gpu::nccl_copy<std::complex<double>>(
+template void cosma::collectives::copy<std::complex<double>>(
             cosma_context<std::complex<double>> *ctx,
             Interval &P,
             std::complex<double> * in, // original_matrix
